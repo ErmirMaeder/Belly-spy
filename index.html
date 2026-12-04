@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bauch-Scanner">
+<meta name="theme-color" content="#060b14">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>*,*::before,*::after{box-sizing:border-box}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#060b14}body{margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}[hidden]{display:none!important}</style>
+<title>Bauch-Scanner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Nunito:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: ein Röntgen-Leuchtschirm (links/oben) + Messwerte-Konsole (rechts/unten); Eltern-Steuerung als verstecktes Panel. Bewusst nur ein dunkler Look. */
+:root{
+  --bg:#060b14;
+  --screen:#0a1626;
+  --bone:#cfe6ff;
+  --glow:#7fd8ff;
+  --line:#1d3350;
+  --fg:#e6f2ff;
+  --muted:#7f97b3;
+  --water:#3aa8ff;
+  --veg:#54e08a;
+  --food:#ffad4d;
+  --alarm:#ff5d8f;
+  --panel:#0e1b2e;
+  --f-display:"Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Nunito", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", Consolas, monospace;
+  color-scheme:dark;
+}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 24px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.4rem,4vw,2rem);letter-spacing:.06em;text-transform:uppercase;margin:0;color:var(--glow);text-shadow:0 0 14px rgba(127,216,255,.45);user-select:none}
+h1 small{display:block;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.14em;color:var(--muted);text-shadow:none;font-weight:500}
+.gear{background:none;border:1px solid var(--line);color:var(--muted);width:42px;height:42px;border-radius:50%;cursor:pointer;display:grid;place-items:center;opacity:.55}
+.gear:hover,.gear:focus-visible{opacity:1;outline:2px solid var(--glow);outline-offset:2px}
+
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.main{grid-template-columns:1fr}}
+
+.screen{position:relative;background:radial-gradient(ellipse at 50% 40%,#12304f 0%,var(--screen) 60%,#050a12 100%);border:2px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:320/420;max-width:100%;box-shadow:inset 0 0 60px rgba(0,0,0,.8),0 0 0 6px #0b1422}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+.screen svg{width:100%;height:100%;display:block}
+.corner{position:absolute;font-family:var(--f-mono);font-size:.68rem;color:var(--muted);letter-spacing:.08em;z-index:2}
+.corner.tl{top:10px;left:12px}.corner.tr{top:10px;right:12px;text-align:right}.corner.bl{bottom:10px;left:12px}
+.rec{color:var(--alarm)}
+.scanline{position:absolute;left:0;right:0;height:70px;top:-80px;pointer-events:none;z-index:3;
+  background:linear-gradient(180deg,transparent,rgba(127,216,255,.10) 60%,rgba(190,240,255,.85) 96%,transparent);opacity:0}
+.scanning .scanline{animation:sweep 1.5s ease-in-out 2;opacity:1}
+@keyframes sweep{0%{top:-80px}100%{top:100%}}
+.alarm .screen{animation:pulse .7s ease-in-out 4;border-color:var(--alarm)}
+@keyframes pulse{50%{box-shadow:inset 0 0 60px rgba(0,0,0,.8),0 0 0 6px var(--alarm),0 0 40px var(--alarm)}}
+
+.console{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.label{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.big{display:flex;align-items:baseline;gap:6px;font-family:var(--f-display);font-weight:700;font-size:clamp(3rem,10vw,4.4rem);line-height:1;color:var(--fg);font-variant-numeric:tabular-nums}
+.big span.u{font-size:.45em;color:var(--glow)}
+.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+.meter i{height:16px;border-radius:3px;background:#13253c;transition:background .2s}
+.meter i.on{background:var(--glow);box-shadow:0 0 8px rgba(127,216,255,.6)}
+.meter i.on.hot{background:var(--alarm);box-shadow:0 0 8px rgba(255,93,143,.6)}
+
+.rows{display:flex;flex-direction:column;gap:12px}
+.row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center}
+.dot{width:38px;height:38px;border-radius:50%;border:2px solid;background:#08121f;display:grid;place-items:center;font-size:20px;line-height:1}
+.row .name{font-weight:800}
+.row .sub{font-size:.8rem;color:var(--muted)}
+.row .val{font-family:var(--f-mono);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums;text-align:right}
+.bar{grid-column:2 / 4;height:8px;background:#13253c;border-radius:4px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;border-radius:4px}
+
+.diag{font-family:var(--f-mono);font-size:.95rem;min-height:3.2em;color:var(--bone)}
+.diag::after{content:"▌";animation:blink 1s steps(1) infinite;color:var(--glow)}
+@keyframes blink{50%{opacity:0}}
+
+.go{font-family:var(--f-display);font-weight:700;font-size:1.3rem;letter-spacing:.08em;text-transform:uppercase;border:0;border-radius:14px;padding:18px;cursor:pointer;color:#03111f;
+  background:linear-gradient(180deg,#9fe6ff,#45b8f0);box-shadow:0 6px 0 #1b6c95,0 0 24px rgba(127,216,255,.35)}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #1b6c95}
+.go:disabled{filter:grayscale(.7) brightness(.7);cursor:wait}
+.go:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+
+/* Eltern-Panel */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(2,6,12,.75);display:flex;align-items:flex-end;justify-content:center;
+  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.sheet-in{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;max-width:520px;max-height:90vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:16px}
+.sheet h2{font-family:var(--f-display);margin:0;font-size:1.3rem;letter-spacing:.04em}
+.sheet p{margin:0;color:var(--muted);font-size:.9rem}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:800}
+.field .hint{font-size:.8rem;color:var(--muted)}
+.inline{display:flex;align-items:center;gap:12px}
+input[type=range]{flex:1;accent-color:var(--glow);min-width:0}
+input[type=text]{background:#08121f;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:10px 12px;font:inherit}
+.num{font-family:var(--f-mono);font-weight:700;min-width:4.2ch;text-align:right;font-variant-numeric:tabular-nums}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#08121f;border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--glow);color:var(--glow)}
+.seg{display:flex;gap:8px}
+.seg .chip{flex:1}
+.ok{background:var(--glow);color:#03111f;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:800;cursor:pointer}
+.checkrow{display:flex;align-items:center;gap:10px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.scanning .scanline,.alarm .screen,.diag::after{animation:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <h1 id="title">Bauch-Scanner<small id="patient">PATIENT: CHAMPION</small></h1>
+    <button class="gear" id="gear" aria-label="Eltern-Einstellungen öffnen" title="Eltern-Einstellungen">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="main">
+    <div class="screen" id="screen">
+      <div class="corner tl">RÖNTGEN · BAUCH<br><span id="clock">--:--</span></div>
+      <div class="corner tr"><span class="rec" id="rec">● BEREIT</span><br>kV 042</div>
+      <div class="corner bl" id="lvl">FÜLLSTAND 0 %</div>
+      <div class="scanline"></div>
+      <svg viewBox="0 0 320 420" aria-label="Röntgenbild vom Bauch">
+        <defs>
+          <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+          <clipPath id="stomachClip"><path id="stomachShapeClip"/></clipPath>
+          <pattern id="pVeg" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3.2" fill="#a8ffc6" opacity=".55"/><rect x="10" y="10" width="4" height="4" rx="1" fill="#1f8a4a" opacity=".7"/></pattern>
+          <pattern id="pFood" width="18" height="18" patternUnits="userSpaceOnUse"><ellipse cx="6" cy="6" rx="4" ry="2.6" fill="#ffe0b0" opacity=".5"/><circle cx="14" cy="14" r="2.2" fill="#b86a14" opacity=".7"/></pattern>
+          <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd6ff"/><stop offset="1" stop-color="#2b86d9"/></linearGradient>
+        </defs>
+        <!-- Körper -->
+        <path d="M128 0 L128 34 C100 44 40 46 22 70 C10 92 30 200 44 420 L276 420 C290 200 310 92 298 70 C280 46 220 44 192 34 L192 0 Z" fill="rgba(160,210,255,.07)" stroke="rgba(160,210,255,.25)" stroke-width="1.5"/>
+        <g id="bones" fill="none" stroke="var(--bone)" stroke-linecap="round" filter="url(#soft)" opacity=".42"></g>
+        <path d="M120 360 C90 360 90 384 120 384 C150 384 150 362 180 362 C210 362 210 386 180 388 C160 390 150 404 175 410 C200 414 220 400 220 400" fill="none" stroke="rgba(160,210,255,.2)" stroke-width="10" stroke-linecap="round"/>
+        <!-- Speiseröhre + Magen -->
+        <g transform="translate(18,40)">
+          <path d="M150 -40 C150 20 146 70 147 128" fill="none" stroke="rgba(127,216,255,.35)" stroke-width="9" stroke-linecap="round"/>
+          <path id="stomachFill" fill="rgba(127,216,255,.06)"/>
+          <g clip-path="url(#stomachClip)">
+            <rect id="layVeg" x="90" width="140" fill="var(--veg)" opacity=".85"/>
+            <rect id="layVegP" x="90" width="140" fill="url(#pVeg)"/>
+            <rect id="layFood" x="90" width="140" fill="var(--food)" opacity=".85"/>
+            <rect id="layFoodP" x="90" width="140" fill="url(#pFood)"/>
+            <path id="layWater" fill="url(#gWater)" opacity=".85"/>
+            <g id="bubbles" fill="#e6f7ff" opacity=".7"></g>
+            <g text-anchor="middle" dominant-baseline="central" aria-hidden="true"><text id="icVeg" x="138" y="-50">🥦</text><text id="icFood" x="180" y="-50">🍝</text><text id="icWater" x="180" y="-50">💧</text></g>
+          </g>
+          <path id="stomachLine" fill="none" stroke="var(--glow)" stroke-width="2.5" filter="url(#glow)"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="console">
+      <div class="card">
+        <div class="label">Sättigung</div>
+        <div class="big"><span id="pct">0</span><span class="u">%</span></div>
+        <div class="meter" id="meter"></div>
+      </div>
+      <div class="card rows">
+        <div class="row"><div class="dot" style="border-color:var(--water)" aria-hidden="true">💧</div><div><div class="name">Wasser</div><div class="sub" id="wSub">0 % vom Bauchinhalt</div></div><div class="val" id="wVal">0 ml</div><div class="bar"><b id="wBar" style="background:var(--water)"></b></div></div>
+        <div class="row"><div class="dot" style="border-color:var(--veg)" aria-hidden="true">🥦</div><div><div class="name">Gemüse</div><div class="sub" id="gSub">0 % vom Bauchinhalt</div></div><div class="val" id="gVal">0 Bissen</div><div class="bar"><b id="gBar" style="background:var(--veg)"></b></div></div>
+        <div class="row"><div class="dot" style="border-color:var(--food)" aria-hidden="true">🍝</div><div><div class="name">Hauptspeise</div><div class="sub" id="fSub">0 % vom Bauchinhalt</div></div><div class="val" id="fVal">0 Bissen</div><div class="bar"><b id="fBar" style="background:var(--food)"></b></div></div>
+      </div>
+      <div class="card"><div class="label">Diagnose</div><div class="diag" id="diag">Scanner bereit. Bitte still sitzen und auf «Scan starten» drücken.</div></div>
+      <button class="go" id="go">Scan starten</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">Eltern-Steuerung</h2>
+    <p>Hier legst du fest, was der Scanner «misst». Den Rest (Wasser, Gemüse, Hauptspeise) simuliert die App. Nach dem Schliessen ist der Bildschirm leer und bereit für den Scan.</p>
+    <div class="field">
+      <label for="name">Name des Patienten</label>
+      <input type="text" id="name" maxlength="20" placeholder="z. B. Luca">
+    </div>
+    <div class="field">
+      <label for="target">Sättigung</label>
+      <div class="inline"><input type="range" id="target" min="0" max="100" step="1"><span class="num" id="targetNum">70 %</span></div>
+      <div class="presets" id="presets">
+        <button class="chip" data-v="20">20 %</button><button class="chip" data-v="45">45 %</button><button class="chip" data-v="70">70 %</button><button class="chip" data-v="90">90 %</button><button class="chip" data-v="100">100 %</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Bauchinhalt</label>
+      <div class="seg" id="modeSeg"><button class="chip" data-m="random">Zufällig simulieren</button><button class="chip" data-m="manual">Selbst festlegen</button></div>
+      <div id="manual" class="field" hidden>
+        <div class="inline"><span style="width:6.5em">Wasser</span><input type="range" id="water" min="0" max="80" step="5"><span class="num" id="waterNum">30 %</span></div>
+        <div class="inline"><span style="width:6.5em">Gemüse</span><input type="range" id="veg" min="0" max="80" step="5"><span class="num" id="vegNum">30 %</span></div>
+        <div class="hint" id="foodHint">Hauptspeise: 40 %</div>
+      </div>
+    </div>
+    <label class="checkrow"><input type="checkbox" id="sound"> Piep-Töne beim Scan</label>
+    <button class="ok" id="ok">Übernehmen und schliessen</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const KEY = 'bauchscanner-v1';
+  const state = { target: 70, mode: 'random', water: 30, veg: 30, name: '', sound: true };
+  try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // --- Magenform ---
+  const STOMACH = 'M146 128 C146 118 168 114 180 126 C200 144 218 170 218 210 C218 258 188 288 146 288 C116 288 100 274 100 258 C100 246 112 240 124 246 C138 254 152 250 158 236 C164 220 150 196 147 172 C145 156 146 140 146 128 Z';
+  ['stomachShapeClip','stomachFill','stomachLine'].forEach(id => $(id).setAttribute('d', STOMACH));
+  const TOP = 118, BASE = 288, H = BASE - TOP;
+
+  // --- Knochen ---
+  const bones = $('bones'); let b = '';
+  for (let y = 22; y < 420; y += 17) b += `<rect x="153" y="${y}" width="14" height="11" rx="3" stroke-width="1.6"/>`;
+  for (let i = 0; i < 7; i++) {
+    const y = 80 + i * 19, w = 78 + Math.min(i, 3) * 10;
+    b += `<path d="M156 ${y} C${156 - w * .5} ${y - 8} ${160 - w} ${y + 2} ${160 - w - 6} ${y + 34 + i * 2}" stroke-width="5"/>`;
+    b += `<path d="M164 ${y} C${164 + w * .5} ${y - 8} ${160 + w} ${y + 2} ${160 + w + 6} ${y + 34 + i * 2}" stroke-width="5"/>`;
+  }
+  b += '<path d="M60 64 C100 56 130 62 150 70 M260 64 C220 56 190 62 170 70" stroke-width="5"/>';
+  b += '<path d="M70 410 C80 370 120 350 160 352 C200 350 240 370 250 410" stroke-width="6"/>';
+  bones.innerHTML = b;
+
+  // --- Meter ---
+  const meter = $('meter'); meter.innerHTML = '<i></i>'.repeat(10);
+  const segs = [...meter.children];
+
+  // --- Blasen ---
+  const bubbleEls = [];
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('r', (1.5 + Math.random() * 2.5).toFixed(1));
+    $('bubbles').appendChild(c);
+    bubbleEls.push({ el: c, x: 105 + Math.random() * 110, t: Math.random(), s: .15 + Math.random() * .25 });
+  }
+
+  // --- Anzeige-Zustand ---
+  let shown = { fill: 0, w: 0, g: 0, f: 0 }; // fill 0..100, Anteile 0..100
+  let comp = { w: 30, g: 30, f: 40 };
+
+  function layout(time) {
+    const filled = H * shown.fill / 100;
+    const hg = filled * shown.g / 100, hf = filled * shown.f / 100, hw = filled * shown.w / 100;
+    const yG = BASE - hg, yF = yG - hf, yW = yF - hw;
+    set('layVeg', yG, hg); set('layVegP', yG, hg); set('layFood', yF, hf); set('layFoodP', yF, hf);
+    icon('icVeg', yG, hg); icon('icFood', yF, hf); icon('icWater', yW, hw);
+    if (hg >= 14) $('icVeg').setAttribute('y', (BASE - Math.min(hg / 2, 18)).toFixed(1));
+    // Wasser mit Welle
+    const amp = hw > 2 ? 2.4 : 0; let d = `M90 ${BASE}`;
+    for (let x = 90; x <= 230; x += 10) d += ` L${x} ${(yW + Math.sin(x / 14 + time / 500) * amp).toFixed(1)}`;
+    d += ` L230 ${yF} L90 ${yF} Z`;
+    $('layWater').setAttribute('d', hw > 0.3 ? d : '');
+    // Blasen im Wasser
+    bubbleEls.forEach(bb => {
+      if (hw < 6) { bb.el.setAttribute('cy', -20); return; }
+      bb.t = (bb.t + bb.s / 60) % 1;
+      bb.el.setAttribute('cx', (bb.x + Math.sin(time / 400 + bb.x) * 2).toFixed(1));
+      bb.el.setAttribute('cy', (yF - bb.t * hw).toFixed(1));
+    });
+    $('lvl').textContent = `FÜLLSTAND ${Math.round(shown.fill)} %`;
+  }
+  function set(id, y, h) { const e = $(id); e.setAttribute('y', y.toFixed(1)); e.setAttribute('height', Math.max(0, h).toFixed(1)); }
+  function icon(id, y, h) { const e = $(id); if (h < 14) { e.setAttribute('y', -50); return; } e.setAttribute('y', (y + h / 2).toFixed(1)); e.setAttribute('font-size', Math.min(26, h * .8).toFixed(1)); }
+  function loop(t) { layout(t); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+
+  function numbers(p) {
+    const fill = state.target * p;
+    $('pct').textContent = Math.round(fill);
+    const on = Math.round(fill / 10);
+    segs.forEach((s, i) => { s.classList.toggle('on', i < on); s.classList.toggle('hot', i < on && fill >= 95); });
+    const ml = Math.round(fill / 100 * comp.w / 100 * 1200 / 10) * 10;
+    const gb = Math.round(fill / 100 * comp.g / 100 * 30);
+    const fb = Math.round(fill / 100 * comp.f / 100 * 30);
+    $('wVal').textContent = ml + ' ml'; $('gVal').textContent = gb + ' Bissen'; $('fVal').textContent = fb + ' Bissen';
+    const sh = p > 0 ? 1 : 0;
+    $('wSub').textContent = Math.round(comp.w * sh) + ' % vom Bauchinhalt';
+    $('gSub').textContent = Math.round(comp.g * sh) + ' % vom Bauchinhalt';
+    $('fSub').textContent = Math.round(comp.f * sh) + ' % vom Bauchinhalt';
+    $('wBar').style.width = (fill * comp.w / 100) + '%';
+    $('gBar').style.width = (fill * comp.g / 100) + '%';
+    $('fBar').style.width = (fill * comp.f / 100) + '%';
+  }
+
+  function resetDisplay() {
+    shown = { fill: 0, w: 0, g: 0, f: 0 };
+    numbers(0);
+    $('wSub').textContent = $('gSub').textContent = $('fSub').textContent = '– % vom Bauchinhalt';
+    $('rec').textContent = '● BEREIT';
+    typeText('Scanner bereit. Bitte still sitzen und auf «Scan starten» drücken.', true);
+    $('go').textContent = 'Scan starten';
+  }
+
+  function makeComposition() {
+    if (state.mode === 'manual') {
+      let w = +state.water, g = +state.veg;
+      if (w + g > 100) { const k = 100 / (w + g); w *= k; g *= k; }
+      return { w, g, f: 100 - w - g };
+    }
+    const r = (a, z) => a + Math.random() * (z - a);
+    const w = Math.round(r(18, 34)), g = Math.round(r(14, 40));
+    return { w, g, f: 100 - w - g };
+  }
+
+  function diagnosis(s, c) {
+    const who = state.name ? state.name : 'Patient';
+    let t;
+    if (s < 15) t = `Hier ist noch fast alles leer! Der Bauch von ${who} knurrt schon.`;
+    else if (s < 40) t = `Da ist noch viel Platz. Der Motor braucht mehr Futter.`;
+    else if (s < 65) t = `Halb voll. Ein paar Bissen gehen bestimmt noch.`;
+    else if (s < 85) t = `Gut gefüllt, ${who}! Fast geschafft.`;
+    else if (s < 95) t = `Beinahe satt. Super gegessen!`;
+    else t = `SATT-ALARM! Der Bauch ist voll. Nichts passt mehr rein.`;
+    if (s >= 15 && s < 95 && c.g < 22) t += ' Gemüse-Detektor meldet: zu wenig Grün!';
+    else if (s >= 15 && s < 95 && c.w < 20) t += ' Wassertank ist noch ziemlich trocken.';
+    return t;
+  }
+
+  let typeTimer;
+  function typeText(t, instant) {
+    clearInterval(typeTimer); const el = $('diag');
+    if (instant || reduce) { el.textContent = t; return; }
+    let i = 0; el.textContent = '';
+    typeTimer = setInterval(() => { el.textContent = t.slice(0, ++i); if (i >= t.length) clearInterval(typeTimer); }, 28);
+  }
+
+  // --- Ton ---
+  let ac;
+  function beep(f, d = .07, v = .05) {
+    if (!state.sound) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'square'; o.frequency.value = f; g.gain.value = v;
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch (e) {}
+  }
+
+  let busy = false;
+  function scan() {
+    if (busy) return; busy = true;
+    const app = $('app'); app.classList.remove('alarm');
+    $('go').disabled = true; $('go').textContent = 'Scanne …';
+    $('rec').textContent = '● SCAN LÄUFT';
+    comp = makeComposition();
+    shown = { fill: 0, w: comp.w, g: comp.g, f: comp.f };
+    numbers(0);
+    typeText('Röntgenstrahl aktiv … Bauchinhalt wird analysiert …');
+    const screen = $('screen'); screen.classList.remove('scanning'); void screen.offsetWidth; screen.classList.add('scanning');
+    let ticks = 0; const tick = setInterval(() => beep(ticks++ % 2 ? 660 : 880), 250);
+    const scanDur = reduce ? 200 : 3000, fillDur = reduce ? 300 : 2200;
+    setTimeout(() => {
+      clearInterval(tick); screen.classList.remove('scanning');
+      const start = performance.now();
+      const step = now => {
+        const p = Math.min(1, (now - start) / fillDur), e = 1 - Math.pow(1 - p, 3);
+        shown.fill = state.target * e; numbers(e);
+        if (p < 1) { if (Math.random() < .25) beep(400 + 600 * e, .03, .03); requestAnimationFrame(step); }
+        else finish();
+      };
+      requestAnimationFrame(step);
+    }, scanDur);
+  }
+  function finish() {
+    $('rec').textContent = '● FERTIG';
+    if (state.target >= 95) { $('app').classList.add('alarm'); [0, 300, 600].forEach(t => setTimeout(() => beep(1200, .18, .07), t)); }
+    else { beep(520, .1); setTimeout(() => beep(780, .15), 120); }
+    typeText(diagnosis(state.target, comp));
+    $('go').disabled = false; $('go').textContent = 'Nochmal scannen';
+    busy = false;
+  }
+  $('go').addEventListener('click', scan);
+
+  // --- Uhr ---
+  const clock = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }); };
+  clock(); setInterval(clock, 20000);
+
+  // --- Eltern-Panel ---
+  function syncPanel() {
+    $('name').value = state.name; $('target').value = state.target; $('targetNum').textContent = state.target + ' %';
+    [...$('presets').children].forEach(c => c.setAttribute('aria-pressed', +c.dataset.v === +state.target));
+    [...$('modeSeg').children].forEach(c => c.setAttribute('aria-pressed', c.dataset.m === state.mode));
+    $('manual').hidden = state.mode !== 'manual';
+    $('water').value = state.water; $('veg').value = state.veg;
+    $('waterNum').textContent = state.water + ' %'; $('vegNum').textContent = state.veg + ' %';
+    const w = +state.water, g = +state.veg;
+    $('foodHint').textContent = w + g > 100 ? 'Wasser und Gemüse über 100 %, wird anteilig umgerechnet. Hauptspeise: 0 %' : `Hauptspeise: ${100 - w - g} %`;
+    $('sound').checked = state.sound;
+    $('patient').textContent = 'PATIENT: ' + (state.name || 'CHAMPION').toUpperCase();
+  }
+  const openSheet = () => { syncPanel(); $('sheet').hidden = false; $('target').focus(); };
+  const closeSheet = () => { $('sheet').hidden = true; save(); syncPanel(); $('app').classList.remove('alarm'); resetDisplay(); $('gear').focus(); };
+  $('gear').addEventListener('click', openSheet);
+  $('ok').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+  $('name').addEventListener('input', e => { state.name = e.target.value.trim(); syncPanel(); });
+  $('target').addEventListener('input', e => { state.target = +e.target.value; syncPanel(); });
+  $('presets').addEventListener('click', e => { if (e.target.dataset.v) { state.target = +e.target.dataset.v; syncPanel(); } });
+  $('modeSeg').addEventListener('click', e => { if (e.target.dataset.m) { state.mode = e.target.dataset.m; syncPanel(); } });
+  $('water').addEventListener('input', e => { state.water = +e.target.value; syncPanel(); });
+  $('veg').addEventListener('input', e => { state.veg = +e.target.value; syncPanel(); });
+  $('sound').addEventListener('change', e => { state.sound = e.target.checked; });
+
+  syncPanel(); resetDisplay();
+})();
+</script>
+</body>
+</html>
