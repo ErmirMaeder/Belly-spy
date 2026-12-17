@@ -112,8 +112,6 @@ h1{margin:0;white-space:nowrap;font-size:clamp(1.55rem,6.5vw,2.3rem);font-weight
 .go:disabled{filter:saturate(.4) brightness(.8);cursor:wait;animation:none}
 
 /* Blitz */
-.flash{position:fixed;inset:0;background:#e9f7ff;opacity:0;pointer-events:none;z-index:50}
-.flash.on{animation:flash .26s ease-out}
 
 /* Eltern-Steuerung als iOS-Sheet */
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .25s ease-out}
@@ -183,7 +181,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
 </style>
 </head>
 <body>
-<div class="flash" id="flash" aria-hidden="true"></div>
+<video id="cam" playsinline muted aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none"></video>
 
 <div class="app" id="app">
   <header class="top">
@@ -293,9 +291,11 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     <div class="sec">Effekte</div>
     <div class="group">
       <label class="grow" for="sound"><span>🔊 Ton</span><input type="checkbox" class="switch" id="sound"></label>
-      <label class="grow" for="flashT"><span>⚡ Blitz beim Scan</span><input type="checkbox" class="switch" id="flashT"></label>
+      <label class="grow" for="flashT"><span>⚡ Kamera-Blitz beim Scan</span><input type="checkbox" class="switch" id="flashT"></label>
     </div>
     <p class="foot">Der Ton ist so eingestellt, dass er auf dem iPhone auch im Stummmodus spielt. Die Lautstärke regelst du mit den Lauter- und Leiser-Tasten.</p>
+    <p class="foot">Für den Kamera-Blitz fragt das iPhone, ob die App die Kamera verwenden darf. Sie braucht die Kamera nur, um das Blitzlicht kurz einzuschalten, und macht keine Bilder.</p>
+    <p class="foot" id="torchHint" style="color:var(--orange)" hidden>Dieses Gerät oder dieser Browser lässt die App den Kamera-Blitz nicht steuern, oder der Kamera-Zugriff wurde abgelehnt. Der Scan läuft trotzdem, nur ohne Blitz.</p>
   </div>
 </div>
 
@@ -506,12 +506,40 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
   const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .18, .07), i * 110));
   const boing = () => { tone(180, .35, .09, 'sine', 620); setTimeout(() => tone(620, .35, .08, 'sine', 160), 300); };
 
-  /* ---------- Blitz ---------- */
+  /* ---------- Kamera-Blitz (LED) ---------- */
+  let camStream = null, torchTrack = null, torchOk = null; // null = noch nicht geprüft
+  async function torchStart() {
+    if (torchTrack) return true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { torchOk = false; return false; }
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      torchTrack = camStream.getVideoTracks()[0];
+      const v = $('cam'); v.srcObject = camStream; try { await v.play(); } catch (e) {}
+      const caps = torchTrack.getCapabilities ? torchTrack.getCapabilities() : {};
+      torchOk = !!caps.torch;
+      if (!torchOk) torchStop();
+      return torchOk;
+    } catch (e) { torchOk = false; torchStop(); return false; }
+  }
+  function torch(on) { return torchTrack ? torchTrack.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}) : Promise.resolve(); }
+  function torchStop() {
+    try { if (camStream) camStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    camStream = null; torchTrack = null; $('cam').srcObject = null;
+  }
+  function torchHint() { $('torchHint').hidden = torchOk !== false; }
   function flashOnce() {
-    if (!state.flash || reduce) return;
-    const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
-    const s = $('screen'); s.classList.add('boost'); setTimeout(() => s.classList.remove('boost'), 220);
+    if (!state.flash || !torchTrack) return;
+    torch(true); setTimeout(() => torch(false), 300);
+    if (!reduce) { const s = $('screen'); s.classList.add('boost'); setTimeout(() => s.classList.remove('boost'), 300); }
     tone(1400, .18, .05, 'sine', 300);
+  }
+  function flashSequence(times, stopAfter) {
+    torchStart().then(ok => {
+      torchHint();
+      if (!ok) return;
+      times.forEach(t => setTimeout(flashOnce, t));
+      setTimeout(torchStop, stopAfter);
+    });
   }
 
   function burst(n, set) {
@@ -541,7 +569,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     say('Röntgenstrahl an! Bitte ganz still sitzen …');
     const screen = $('screen'); screen.classList.remove('scanning'); void screen.offsetWidth; screen.classList.add('scanning');
     let ticks = 0; const tick = setInterval(() => tone(ticks++ % 2 ? 660 : 880, .07, .05), 250);
-    [250, 1150, 2050].forEach(t => setTimeout(flashOnce, t));
+    if (state.flash) flashSequence([100, 1000, 1900], 2600);
     const scanDur = reduce ? 200 : 3000, fillDur = reduce ? 300 : 2600;
     setTimeout(() => {
       clearInterval(tick); screen.classList.remove('scanning');
@@ -585,7 +613,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     state.sound = on; save(); syncToggles();
     if (on) { unlockAudio(); setTimeout(() => tone(880, .12, .07), 60); } else if (keepAlive) keepAlive.pause();
   }
-  function setFlash(on) { state.flash = on; save(); syncToggles(); if (on) flashOnce(); }
+  function setFlash(on) { state.flash = on; save(); syncToggles(); if (on) flashSequence([0], 700); else { torchStop(); $('torchHint').hidden = true; } }
   $('btnSound').addEventListener('click', () => setSound(!state.sound));
   $('btnFlash').addEventListener('click', () => setFlash(!state.flash));
   $('sound').addEventListener('change', e => setSound(e.target.checked));
