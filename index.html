@@ -147,6 +147,11 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
 /* SVG-Animationen */
 #belly{transform-box:fill-box;transform-origin:50% 60%;animation:breathe 3.2s ease-in-out infinite}
 #belly.wobble{animation:wobble .9s var(--spring) 2}
+#headBob{transform-box:fill-box;transform-origin:50% 100%;animation:bob 2.8s ease-in-out infinite}
+#headTilt{transform-box:fill-box;transform-origin:50% 90%}
+#headTilt.wiggle{animation:wiggle .7s var(--spring)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes wiggle{0%{transform:rotate(0)}25%{transform:rotate(-10deg)}50%{transform:rotate(8deg)}75%{transform:rotate(-4deg)}100%{transform:rotate(0)}}
 .drop{transition:none}
 
 @keyframes sweep{0%{top:0}100%{top:100%}}
@@ -176,7 +181,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
   .go{height:54px}
 }
 @media (prefers-reduced-motion:reduce){
-  #belly,#belly.wobble,.go:not(:disabled),.scanning .scanline,.burst,.sheet-in,.tile.pop,.mood.bump,.bubble.bump{animation:none}
+  #headBob,#headTilt.wiggle,#belly,#belly.wobble,.go:not(:disabled),.scanning .scanline,.burst,.sheet-in,.tile.pop,.mood.bump,.bubble.bump{animation:none}
 }
 </style>
 </head>
@@ -230,7 +235,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
               <g text-anchor="middle" dominant-baseline="central"><text id="icVeg" x="138" y="-50">🥦</text><text id="icFood" x="196" y="-50">🍝</text><text id="icWater" x="196" y="-50">💧</text></g>
             </g>
             <path id="stomachLine" fill="none" stroke="var(--teal)" stroke-width="2.6" filter="url(#glow)"/>
-            <g id="face" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <g id="face" style="display:none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
               <g id="eyesOpen" fill="#fff" stroke="none"><circle cx="166" cy="172" r="3.8"/><circle cx="188" cy="174" r="3.8"/></g>
               <path id="eyesClosed" d="M161 173 Q166 168 171 173 M183 175 Q188 170 193 175" hidden/>
               <path id="mouth" d="M171 189 L183 189"/>
@@ -238,6 +243,29 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
             </g>
           </g>
           <g id="drops" text-anchor="middle" dominant-baseline="central" font-size="15"></g>
+        </g>
+        <!-- Kopf links vom Bauch -->
+        <g id="head" transform="translate(106 200)" style="cursor:pointer">
+          <g id="headTilt"><g id="headBob">
+            <g fill="none" stroke="var(--teal)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <g id="legL"><path d="M-9 30 L-11 54"/><ellipse cx="-15" cy="57" rx="7.5" ry="4" fill="#0d2442" stroke-width="2.4"/></g>
+              <g id="legR"><path d="M9 30 L11 54"/><ellipse cx="15" cy="57" rx="7.5" ry="4" fill="#0d2442" stroke-width="2.4"/></g>
+              <g id="armL"><path d="M-30 16 Q-44 22 -48 36"/><circle cx="-48" cy="39" r="4.8" fill="#0d2442" stroke-width="2.4"/></g>
+              <g id="armR"><path d="M30 16 Q44 22 48 36"/><circle cx="48" cy="39" r="4.8" fill="#0d2442" stroke-width="2.4"/></g>
+            </g>
+            <circle cx="-33" cy="2" r="7.5" fill="#0d2442" stroke="var(--teal)" stroke-width="2.2"/>
+            <circle cx="33" cy="2" r="7.5" fill="#0d2442" stroke="var(--teal)" stroke-width="2.2"/>
+            <circle r="34" fill="#0d2442" stroke="var(--teal)" stroke-width="2.8" filter="url(#glow)"/>
+            <path d="M-6 -33 Q-3 -46 6 -41 M2 -34 Q9 -45 15 -36" fill="none" stroke="var(--teal)" stroke-width="2.4" stroke-linecap="round"/>
+            <path id="hBrows" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+            <g id="hEyes">
+              <g transform="translate(-12 -4)"><ellipse rx="8.5" ry="10" fill="#fff"/><g id="hPupL"><circle r="4.6" fill="#0a1a30"/><circle cx="1.6" cy="-1.8" r="1.6" fill="#fff"/></g></g>
+              <g transform="translate(12 -4)"><ellipse rx="8.5" ry="10" fill="#fff"/><g id="hPupR"><circle r="4.6" fill="#0a1a30"/><circle cx="1.6" cy="-1.8" r="1.6" fill="#fff"/></g></g>
+            </g>
+            <path id="hEyesClosed" d="M-19 -3 Q-12 -10 -5 -3 M5 -3 Q12 -10 19 -3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" hidden/>
+            <g id="hCheeks" fill="#ff7aa2" opacity=".35"><ellipse cx="-22" cy="10" rx="5" ry="3"/><ellipse cx="22" cy="10" rx="5" ry="3"/></g>
+            <path id="hMouth" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g></g>
         </g>
       </svg>
     </section>
@@ -373,7 +401,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
       if (p >= 1) { dr.el.remove(); drops.splice(i, 1); blub(); }
     }
   }
-  function loop(t) { layout(t); requestAnimationFrame(loop); }
+  function loop(t) { layout(t); headLoop(t); requestAnimationFrame(loop); }
   requestAnimationFrame(loop);
 
   function spawnDrop() {
@@ -405,13 +433,86 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     $('cheeks').setAttribute('opacity', fill >= 80 ? '.8' : '0');
     const moods = { hungry: '😋', flat: '🙂', smile: '😊', grin: '😄', full: '🥳' };
     const mo = $('mood'); mo.textContent = moods[m]; mo.classList.remove('bump'); void mo.offsetWidth; mo.classList.add('bump');
+    headMoodSet(m);
   }
-  // Blinzeln
+  // Blinzeln (Bauch und Kopf)
   setInterval(() => {
-    if (reduce || $('eyesOpen').hasAttribute('hidden')) return;
-    $('eyesOpen').setAttribute('transform', 'translate(0 173) scale(1 .1) translate(0 -173)');
-    setTimeout(() => $('eyesOpen').removeAttribute('transform'), 140);
+    if (reduce) return;
+    if (!$('eyesOpen').hasAttribute('hidden')) {
+      $('eyesOpen').setAttribute('transform', 'translate(0 173) scale(1 .1) translate(0 -173)');
+      setTimeout(() => $('eyesOpen').removeAttribute('transform'), 140);
+    }
+    setTimeout(() => {
+      if ($('hEyes').hasAttribute('hidden')) return;
+      $('hEyes').setAttribute('transform', 'translate(0 -4) scale(1 .1) translate(0 4)');
+      setTimeout(() => $('hEyes').removeAttribute('transform'), 130);
+    }, 400 + Math.random() * 1500);
   }, 3600);
+
+  /* ---------- Kopf ---------- */
+  const HM = {
+    hungry: 'M-6 15 a6 7 0 1 0 12 0 a6 7 0 1 0 -12 0',
+    flat: 'M-8 16 L8 16',
+    smile: 'M-11 12 Q0 24 11 12',
+    grin: 'M-13 11 Q0 29 13 11 Z',
+    full: 'M-12 16 Q-8 12 -4 16 Q0 20 4 16 Q8 12 12 16'
+  };
+  const TALK = 'M-6 14 a6 4.5 0 1 0 12 0 a6 4.5 0 1 0 -12 0';
+  let headMood = 'hungry', talking = false, lookMode = 'idle', tickled = false;
+  const pup = { x: 0, y: 0 }, wander = { x: 0, y: 0, next: 0 };
+  function headMoodSet(m) {
+    headMood = m;
+    const closed = m === 'grin' || m === 'full';
+    $('hEyes').toggleAttribute('hidden', closed); $('hEyesClosed').toggleAttribute('hidden', !closed);
+    $('hCheeks').setAttribute('opacity', m === 'smile' || closed ? '.85' : '.35');
+    $('hBrows').setAttribute('d', m === 'hungry' ? 'M-19 -16 L-8 -20 M19 -16 L8 -20' : 'M-18 -20 Q-12 -23 -6 -20 M6 -20 Q12 -23 18 -20');
+  }
+  function headLoop(t) {
+    // Mund: beim Sprechen auf und zu
+    const open = talking && !reduce && Math.floor(t / 110) % 2 === 0;
+    const mo = $('hMouth');
+    mo.setAttribute('d', open ? TALK : HM[headMood]);
+    mo.setAttribute('fill', open || headMood === 'hungry' ? '#1b0b18' : headMood === 'grin' ? '#ff6b8a' : 'none');
+    // Augen: schauen herum, folgen dem Scanbalken oder dem Essen
+    let tx = 0, ty = 0;
+    if (lookMode === 'scan') { tx = 0; ty = 3.2 * Math.sin(t / 300); }
+    else if (lookMode === 'stomach') { tx = 3.6; ty = 2.6; }
+    else {
+      if (t > wander.next) { wander.x = (Math.random() * 2 - 1) * 3.2; wander.y = (Math.random() * 2 - 1) * 2.6; wander.next = t + 1200 + Math.random() * 1800; }
+      tx = wander.x; ty = wander.y;
+    }
+    if (reduce) { tx = 0; ty = 0; }
+    pup.x += (tx - pup.x) * .15; pup.y += (ty - pup.y) * .15;
+    const tr = `translate(${pup.x.toFixed(2)} ${pup.y.toFixed(2)})`;
+    $('hPupL').setAttribute('transform', tr); $('hPupR').setAttribute('transform', tr);
+    // Arme und Beine
+    let aL = 0, aR = 0, lL = 0, lR = 0;
+    const s = Math.sin(t / 600);
+    if (t < cheerUntil) { const w = reduce ? 0 : Math.sin(t / 120) * 15; aL = 110 + w; aR = -110 - w; lL = reduce ? 0 : Math.sin(t / 150) * 12; lR = -lL; }
+    else if (t < waveUntil) { aR = -120 + (reduce ? 0 : Math.sin(t / 90) * 25); aL = reduce ? 0 : s * 5; }
+    else if (reduce || lookMode === 'scan') { aL = 0; aR = 0; }
+    else if (lookMode === 'stomach') { aR = -25 + Math.sin(t / 140) * 12; aL = s * 4; }
+    else { aL = s * 6; aR = -s * 6; lL = s * 2; lR = s * 2; }
+    $('armL').setAttribute('transform', `rotate(${aL.toFixed(1)} -30 16)`);
+    $('armR').setAttribute('transform', `rotate(${aR.toFixed(1)} 30 16)`);
+    $('legL').setAttribute('transform', `rotate(${lL.toFixed(1)} -9 30)`);
+    $('legR').setAttribute('transform', `rotate(${lR.toFixed(1)} 9 30)`);
+  }
+  let cheerUntil = 0, waveUntil = 0;
+  function wiggleHead() { const h = $('headTilt'); h.classList.remove('wiggle'); void h.getBBox(); requestAnimationFrame(() => h.classList.add('wiggle')); }
+  const TICKLE = ['Hihi, das kitzelt!', 'Hey, das ist meine Nase!', 'Kicher! Nochmal!', 'Hallo du! Ich hab Hunger auf Gemüse.'];
+  $('head').addEventListener('click', () => {
+    unlockAudio();
+    wiggleHead();
+    waveUntil = performance.now() + 1600;
+    [900, 1150, 1400].forEach((f, i) => setTimeout(() => tone(f, .08, .06, 'sine'), i * 90));
+    if (busy || tickled) return;
+    tickled = true;
+    const prev = $('diag').textContent, prevMood = headMood;
+    headMoodSet('grin');
+    say(TICKLE[Math.floor(Math.random() * TICKLE.length)]);
+    setTimeout(() => { tickled = false; if (busy) return; headMoodSet(prevMood); say(prev, true); }, 2200);
+  });
 
   /* ---------- Zahlen ---------- */
   function numbers(p) {
@@ -428,9 +529,10 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
   function say(t, instant) {
     clearInterval(say.timer); const el = $('diag');
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    talking = false;
     if (instant || reduce) { el.textContent = t; return; }
-    let i = 0; el.textContent = '';
-    say.timer = setInterval(() => { el.textContent = t.slice(0, ++i); if (i >= t.length) clearInterval(say.timer); }, 26);
+    let i = 0; el.textContent = ''; talking = true;
+    say.timer = setInterval(() => { el.textContent = t.slice(0, ++i); if (i >= t.length) { clearInterval(say.timer); talking = false; } }, 26);
   }
 
   function resetDisplay() {
@@ -565,6 +667,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     shown = { fill: 0, w: comp.w, g: comp.g, f: comp.f };
     lastMood = ''; numbers(0);
     say('Röntgenstrahl an! Bitte ganz still sitzen …');
+    lookMode = 'scan';
     const screen = $('screen'); screen.classList.remove('scanning'); void screen.offsetWidth; screen.classList.add('scanning');
     let ticks = 0; const tick = setInterval(() => tone(ticks++ % 2 ? 660 : 880, .07, .05), 250);
     if (state.flash) flashSequence(Array.from({ length: 14 }, (_, i) => i * 190), 2900);
@@ -572,6 +675,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     setTimeout(() => {
       clearInterval(tick); screen.classList.remove('scanning');
       say('Ich sehe was! Der Bauch füllt sich …');
+      lookMode = 'stomach';
       const start = performance.now(); let lastDrop = 0;
       const step = now => {
         const p = Math.min(1, (now - start) / fillDur), e = 1 - Math.pow(1 - p, 3);
@@ -584,6 +688,8 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
   }
   function finish() {
     $('rec').textContent = '● FERTIG';
+    lookMode = 'idle'; wiggleHead();
+    if (state.target >= 80) cheerUntil = performance.now() + 2600; else waveUntil = performance.now() + 1600;
     ['tW', 'tG', 'tF'].forEach((id, i) => setTimeout(() => { const t = $(id); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }, i * 120));
     if (state.target >= 95) {
       $('belly').classList.add('wobble'); boing(); setTimeout(fanfare, 650);
