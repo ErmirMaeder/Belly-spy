@@ -3,233 +3,299 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bauch-Scanner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bauch-Scanner">
-<meta name="theme-color" content="#060b14">
+<meta name="theme-color" content="#05070d">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<style>*,*::before,*::after{box-sizing:border-box}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#060b14}body{margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}[hidden]{display:none!important}</style>
-<title>Bauch-Scanner</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Nunito:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <style>
-/* Layout: ein Röntgen-Leuchtschirm (links/oben) + Messwerte-Konsole (rechts/unten); Eltern-Steuerung als verstecktes Panel. Bewusst nur ein dunkler Look. */
+/* Layout: grosser Röntgen-Leuchtschirm mit Sprechblase oben, darunter Sättigung, drei Kacheln und ein grosser Knopf; auf breiten Bildschirmen zweispaltig. Bewusst ein dunkler iOS-Look. */
 :root{
-  --bg:#060b14;
-  --screen:#0a1626;
-  --bone:#cfe6ff;
-  --glow:#7fd8ff;
-  --line:#1d3350;
-  --fg:#e6f2ff;
-  --muted:#7f97b3;
-  --water:#3aa8ff;
-  --veg:#54e08a;
-  --food:#ffad4d;
-  --alarm:#ff5d8f;
-  --panel:#0e1b2e;
-  --f-display:"Chakra Petch", "Segoe UI", system-ui, sans-serif;
-  --f-body:"Nunito", "Segoe UI", system-ui, sans-serif;
-  --f-mono:"JetBrains Mono", Consolas, monospace;
+  --bg:#05070d;
+  --card:#141726;
+  --card2:#1c2033;
+  --sep:rgba(255,255,255,.08);
+  --fg:#f5f7ff;
+  --muted:#9aa3b8;
+  --blue:#0a84ff;
+  --teal:#64d2ff;
+  --green:#30d158;
+  --orange:#ff9f0a;
+  --pink:#ff375f;
+  --yellow:#ffd60a;
+  --bone:#d6ecff;
+  --f-round:ui-rounded,"SF Pro Rounded","Nunito",-apple-system,system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --spring:cubic-bezier(.34,1.56,.64,1);
   color-scheme:dark;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  background:var(--bg);
 }
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{min-height:100%}
-body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 24px}
-.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.4rem,4vw,2rem);letter-spacing:.06em;text-transform:uppercase;margin:0;color:var(--glow);text-shadow:0 0 14px rgba(127,216,255,.45);user-select:none}
-h1 small{display:block;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.14em;color:var(--muted);text-shadow:none;font-weight:500}
-.gear{background:none;border:1px solid var(--line);color:var(--muted);width:42px;height:42px;border-radius:50%;cursor:pointer;display:grid;place-items:center;opacity:.55}
-.gear:hover,.gear:focus-visible{opacity:1;outline:2px solid var(--glow);outline-offset:2px}
+body{margin:0;overflow-x:hidden;color:var(--fg);font-family:var(--f-round);font-size:16px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+  background:radial-gradient(120% 60% at 50% -10%,#1b2350 0%,transparent 60%),radial-gradient(80% 50% at 100% 100%,#2a1240 0%,transparent 60%),var(--bg);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:8px 14px}
+input{-webkit-user-select:text;user-select:text}
+button{font-family:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 
-.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:760px){.main{grid-template-columns:1fr}}
+.app{max-width:1020px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 
-.screen{position:relative;background:radial-gradient(ellipse at 50% 40%,#12304f 0%,var(--screen) 60%,#050a12 100%);border:2px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:320/420;max-width:100%;box-shadow:inset 0 0 60px rgba(0,0,0,.8),0 0 0 6px #0b1422}
-.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
-.screen svg{width:100%;height:100%;display:block}
-.corner{position:absolute;font-family:var(--f-mono);font-size:.68rem;color:var(--muted);letter-spacing:.08em;z-index:2}
-.corner.tl{top:10px;left:12px}.corner.tr{top:10px;right:12px;text-align:right}.corner.bl{bottom:10px;left:12px}
-.rec{color:var(--alarm)}
-.scanline{position:absolute;left:0;right:0;height:70px;top:-80px;pointer-events:none;z-index:3;
-  background:linear-gradient(180deg,transparent,rgba(127,216,255,.10) 60%,rgba(190,240,255,.85) 96%,transparent);opacity:0}
-.scanning .scanline{animation:sweep 1.5s ease-in-out 2;opacity:1}
-@keyframes sweep{0%{top:-80px}100%{top:100%}}
-.alarm .screen{animation:pulse .7s ease-in-out 4;border-color:var(--alarm)}
-@keyframes pulse{50%{box-shadow:inset 0 0 60px rgba(0,0,0,.8),0 0 0 6px var(--alarm),0 0 40px var(--alarm)}}
+/* Kopfzeile im iOS-Large-Title-Stil */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.eyebrow{font-size:.8rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+h1{margin:0;white-space:nowrap;font-size:clamp(1.55rem,6.5vw,2.3rem);font-weight:900;line-height:1.05;letter-spacing:-.01em;text-wrap:balance}
+.actions{display:flex;gap:8px}
+.iconbtn{position:relative;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:20px;cursor:pointer;transition:transform .35s var(--spring),background .2s}
+.iconbtn:active{transform:scale(.88)}
+.iconbtn[aria-pressed=false]{opacity:.45}
+.iconbtn[aria-pressed=false]::after{content:"";position:absolute;width:26px;height:3px;border-radius:2px;background:var(--pink);transform:rotate(-45deg)}
+.iconbtn svg{width:22px;height:22px}
 
-.console{display:flex;flex-direction:column;gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.label{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.big{display:flex;align-items:baseline;gap:6px;font-family:var(--f-display);font-weight:700;font-size:clamp(3rem,10vw,4.4rem);line-height:1;color:var(--fg);font-variant-numeric:tabular-nums}
-.big span.u{font-size:.45em;color:var(--glow)}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel{display:flex;flex-direction:column;gap:12px}
+
+/* Röntgenschirm */
+.screen{position:relative;height:min(74vh,640px);border-radius:30px;overflow:hidden;
+  background:radial-gradient(70% 60% at 55% 55%,#123a63 0%,#0a1a30 55%,#03070e 100%);
+  box-shadow:inset 0 0 0 2px rgba(100,210,255,.18),inset 0 0 80px rgba(0,0,0,.85),0 20px 40px rgba(0,0,0,.45)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+.screen svg{position:absolute;inset:0;width:100%;height:100%;display:block;transition:filter .15s}
+.screen.boost svg{filter:brightness(1.9) contrast(1.2)}
+.hud{position:absolute;bottom:12px;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;color:rgba(100,210,255,.75);z-index:2}
+.hud.l{left:16px}.hud.r{right:16px;text-align:right}
+.hud .rec{color:var(--green)}
+.scanning .hud .rec{color:var(--pink);animation:blink .5s steps(1) infinite}
+.bubble{position:absolute;top:12px;left:12px;right:12px;z-index:3;background:rgba(12,16,32,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:10px 14px;font-weight:800;font-size:.98rem;line-height:1.3;min-height:2.6em;transition:transform .4s var(--spring)}
+.bubble.bump{animation:bump .5s var(--spring)}
+.scanline{position:absolute;left:0;right:0;height:90px;top:-100px;pointer-events:none;z-index:2;opacity:0;
+  background:linear-gradient(180deg,transparent,rgba(100,210,255,.12) 55%,rgba(200,245,255,.9) 96%,transparent)}
+.scanning .scanline{opacity:1;animation:sweep 1.5s ease-in-out 2}
+.burst{position:absolute;left:50%;top:55%;font-size:28px;z-index:4;pointer-events:none;animation:fly 1.1s cubic-bezier(.2,.8,.3,1) forwards}
+
+/* Karten */
+.card{background:var(--card);border:1px solid var(--sep);border-radius:22px;padding:14px 16px}
+.satt-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.label{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.big{display:flex;align-items:baseline;gap:4px;font-weight:900;font-size:clamp(2.6rem,11vw,3.6rem);line-height:1;font-variant-numeric:tabular-nums}
+.big .u{font-size:.45em;color:var(--teal)}
+.mood{font-size:2.6rem;line-height:1;transition:transform .5s var(--spring)}
+.mood.bump{animation:bump .6s var(--spring)}
 .meter{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
-.meter i{height:16px;border-radius:3px;background:#13253c;transition:background .2s}
-.meter i.on{background:var(--glow);box-shadow:0 0 8px rgba(127,216,255,.6)}
-.meter i.on.hot{background:var(--alarm);box-shadow:0 0 8px rgba(255,93,143,.6)}
+.meter i{height:12px;border-radius:6px;background:rgba(255,255,255,.08);transition:background .25s,transform .35s var(--spring)}
+.meter i.on{transform:scaleY(1.15)}
 
-.rows{display:flex;flex-direction:column;gap:12px}
-.row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center}
-.dot{width:38px;height:38px;border-radius:50%;border:2px solid;background:#08121f;display:grid;place-items:center;font-size:20px;line-height:1}
-.row .name{font-weight:800}
-.row .sub{font-size:.8rem;color:var(--muted)}
-.row .val{font-family:var(--f-mono);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums;text-align:right}
-.bar{grid-column:2 / 4;height:8px;background:#13253c;border-radius:4px;overflow:hidden}
-.bar b{display:block;height:100%;width:0;border-radius:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--sep);border-radius:20px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.tile .ti{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;margin-bottom:2px}
+.tile .tv{font-weight:900;font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .tv small{font-size:.7em;font-weight:800;color:var(--muted)}
+.tile .tl{font-weight:800;font-size:.8rem;color:var(--muted)}
+.tile.pop{animation:bump .6s var(--spring)}
+#tW .ti{background:rgba(10,132,255,.22);box-shadow:inset 0 0 0 2px var(--blue)}
+#tG .ti{background:rgba(48,209,88,.2);box-shadow:inset 0 0 0 2px var(--green)}
+#tF .ti{background:rgba(255,159,10,.2);box-shadow:inset 0 0 0 2px var(--orange)}
 
-.diag{font-family:var(--f-mono);font-size:.95rem;min-height:3.2em;color:var(--bone)}
-.diag::after{content:"▌";animation:blink 1s steps(1) infinite;color:var(--glow)}
-@keyframes blink{50%{opacity:0}}
+.go{border:0;border-radius:20px;height:60px;font-size:1.3rem;font-weight:900;letter-spacing:.01em;cursor:pointer;color:#fff;
+  background:linear-gradient(180deg,#3aa0ff,var(--blue));box-shadow:0 8px 24px rgba(10,132,255,.45);transition:transform .4s var(--spring),filter .2s}
+.go:not(:disabled){animation:invite 2.4s ease-in-out infinite}
+.go:active{transform:scale(.95)}
+.go:disabled{filter:saturate(.4) brightness(.8);cursor:wait;animation:none}
 
-.go{font-family:var(--f-display);font-weight:700;font-size:1.3rem;letter-spacing:.08em;text-transform:uppercase;border:0;border-radius:14px;padding:18px;cursor:pointer;color:#03111f;
-  background:linear-gradient(180deg,#9fe6ff,#45b8f0);box-shadow:0 6px 0 #1b6c95,0 0 24px rgba(127,216,255,.35)}
-.go:active{transform:translateY(4px);box-shadow:0 2px 0 #1b6c95}
-.go:disabled{filter:grayscale(.7) brightness(.7);cursor:wait}
-.go:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+/* Blitz */
+.flash{position:fixed;inset:0;background:#e9f7ff;opacity:0;pointer-events:none;z-index:50}
+.flash.on{animation:flash .26s ease-out}
 
-/* Eltern-Panel */
-.sheet{position:fixed;inset:0;z-index:20;background:rgba(2,6,12,.75);display:flex;align-items:flex-end;justify-content:center;
-  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-.sheet-in{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;max-width:520px;max-height:90vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:16px}
-.sheet h2{font-family:var(--f-display);margin:0;font-size:1.3rem;letter-spacing:.04em}
-.sheet p{margin:0;color:var(--muted);font-size:.9rem}
-.field{display:flex;flex-direction:column;gap:6px}
-.field label{font-weight:800}
-.field .hint{font-size:.8rem;color:var(--muted)}
+/* Eltern-Steuerung als iOS-Sheet */
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .25s ease-out}
+.sheet-in{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#0f1120;border-radius:26px 26px 0 0;
+  padding:8px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:8px;animation:slideUp .45s var(--spring)}
+.grabber{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:2px auto 6px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between}
+.sheet h2{margin:0;font-size:1.5rem;font-weight:900}
+.done{background:none;border:0;color:var(--blue);font-size:1.1rem;font-weight:800;cursor:pointer;padding:8px}
+.sec{font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 4px 0}
+.foot{margin:0 4px;font-size:.85rem;color:var(--muted);line-height:1.4}
+.group{background:var(--card2);border-radius:16px;overflow:hidden}
+.grow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;min-height:50px;font-weight:700}
+.grow+.grow{border-top:1px solid var(--sep)}
+.col{flex-direction:column;align-items:stretch}
 .inline{display:flex;align-items:center;gap:12px}
-input[type=range]{flex:1;accent-color:var(--glow);min-width:0}
-input[type=text]{background:#08121f;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:10px 12px;font:inherit}
-.num{font-family:var(--f-mono);font-weight:700;min-width:4.2ch;text-align:right;font-variant-numeric:tabular-nums}
+input[type=text]{flex:1;min-width:0;background:transparent;border:0;color:var(--fg);font:inherit;text-align:right;outline:none}
+input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
+.num{font-weight:900;min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:#08121f;border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
-.chip[aria-pressed=true]{border-color:var(--glow);color:var(--glow)}
-.seg{display:flex;gap:8px}
-.seg .chip{flex:1}
-.ok{background:var(--glow);color:#03111f;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:800;cursor:pointer}
-.checkrow{display:flex;align-items:center;gap:10px;font-weight:700}
-/* Handy: alles auf einem Bildschirm, Röntgenbild links, Sättigung + Diagnose rechts, Messwerte und Knopf darunter */
-@media (max-width:760px){
-  body{padding-block:6px 10px}
-  .wrap{gap:10px}
-  h1{font-size:1.2rem}
-  h1 small{font-size:.6rem}
-  .gear{width:36px;height:36px}
-  .main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"screen satt" "screen diag" "rows rows" "go go";gap:10px}
-  .screen{grid-area:screen;align-self:start;border-radius:14px;box-shadow:inset 0 0 40px rgba(0,0,0,.8),0 0 0 4px #0b1422}
-  .console{display:contents}
-  .console>:nth-child(1){grid-area:satt}
-  .console>:nth-child(2){grid-area:rows}
-  .console>:nth-child(3){grid-area:diag}
-  .console>:nth-child(4){grid-area:go}
-  .card{padding:10px 12px;border-radius:12px}
-  .big{font-size:2.6rem}
-  .meter{gap:3px;margin-top:8px}
-  .meter i{height:10px}
-  .rows{gap:8px}
-  .row{grid-template-columns:32px 1fr auto;gap:4px 10px}
-  .dot{width:32px;height:32px;font-size:17px}
-  .row .val{font-size:1rem}
-  .bar{height:6px}
-  .diag{font-size:.8rem;min-height:0}
-  .go{padding:14px;font-size:1.15rem}
-  .corner{font-size:.55rem}
-}
-@media (prefers-reduced-motion:reduce){.scanning .scanline,.alarm .screen,.diag::after{animation:none}}
-</style>
+.chip{background:rgba(255,255,255,.08);border:0;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;transition:transform .3s var(--spring)}
+.chip:active{transform:scale(.92)}
+.chip[aria-pressed=true]{background:var(--blue)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.08);border-radius:10px;padding:2px}
+.seg button{border:0;background:none;border-radius:8px;padding:8px;font-weight:800;cursor:pointer}
+.seg button[aria-pressed=true]{background:#3a3f58;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.switch{appearance:none;-webkit-appearance:none;position:relative;width:51px;height:31px;border-radius:16px;background:#39394a;cursor:pointer;transition:background .25s;flex:none;margin:0}
+.switch::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.35);transition:transform .35s var(--spring)}
+.switch:checked{background:var(--green)}
+.switch:checked::before{transform:translateX(20px)}
 
+/* SVG-Animationen */
+#belly{transform-box:fill-box;transform-origin:50% 60%;animation:breathe 3.2s ease-in-out infinite}
+#belly.wobble{animation:wobble .9s var(--spring) 2}
+.drop{transition:none}
+
+@keyframes sweep{0%{top:-100px}100%{top:100%}}
+@keyframes blink{50%{opacity:0}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes invite{0%,100%{box-shadow:0 8px 24px rgba(10,132,255,.45)}50%{box-shadow:0 8px 34px rgba(100,210,255,.75)}}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+@keyframes fade{from{opacity:0}}
+@keyframes slideUp{from{transform:translateY(100%)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes wobble{0%{transform:scale(1)}25%{transform:scale(1.12,.92)}50%{transform:scale(.94,1.08)}75%{transform:scale(1.05,.97)}100%{transform:scale(1)}}
+@keyframes fly{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot));opacity:0}}
+
+/* Handy: alles auf einem Bildschirm */
+@media (max-width:760px){
+  .layout{grid-template-columns:1fr;gap:10px}
+  .panel{gap:10px}
+  .screen{height:clamp(240px,46vh,520px);height:clamp(240px,46dvh,520px);border-radius:26px}
+  .card{padding:12px 14px;border-radius:20px}
+  .bubble{font-size:.9rem;padding:8px 12px;border-radius:16px}
+  .mood{font-size:2.2rem}
+}
+@media (max-width:760px) and (max-height:700px){
+  h1{font-size:1.5rem}
+  .screen{height:clamp(220px,42dvh,520px)}
+  .tile .ti{width:34px;height:34px;font-size:18px}
+  .go{height:54px}
+}
+@media (prefers-reduced-motion:reduce){
+  #belly,#belly.wobble,.go:not(:disabled),.scanning .scanline,.burst,.sheet-in,.tile.pop,.mood.bump,.bubble.bump{animation:none}
+}
+</style>
 </head>
 <body>
-<div class="wrap" id="app">
-  <header>
-    <h1 id="title">Bauch-Scanner<small id="patient">PATIENT: CHAMPION</small></h1>
-    <button class="gear" id="gear" aria-label="Eltern-Einstellungen öffnen" title="Eltern-Einstellungen">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-    </button>
+<div class="flash" id="flash" aria-hidden="true"></div>
+
+<div class="app" id="app">
+  <header class="top">
+    <div>
+      <div class="eyebrow" id="patient">Patient: Champion</div>
+      <h1>Bauch-Scanner</h1>
+    </div>
+    <div class="actions">
+      <button class="iconbtn" id="btnSound" aria-pressed="true" aria-label="Ton ein oder aus">🔊</button>
+      <button class="iconbtn" id="btnFlash" aria-pressed="true" aria-label="Blitz ein oder aus">⚡</button>
+      <button class="iconbtn" id="gear" aria-label="Eltern-Steuerung öffnen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
   </header>
 
-  <div class="main">
-    <div class="screen" id="screen">
-      <div class="corner tl">RÖNTGEN · BAUCH<br><span id="clock">--:--</span></div>
-      <div class="corner tr"><span class="rec" id="rec">● BEREIT</span><br>kV 042</div>
-      <div class="corner bl" id="lvl">FÜLLSTAND 0 %</div>
+  <main class="layout">
+    <section class="screen" id="screen" aria-label="Röntgenbild vom Bauch">
+      <div class="bubble" id="diag" aria-live="polite">Hallo! Ich bin dein Bauch-Scanner. Drück auf den blauen Knopf.</div>
       <div class="scanline"></div>
-      <svg viewBox="0 0 320 420" aria-label="Röntgenbild vom Bauch">
+      <div class="hud l">RÖNTGEN · <span id="clock">--:--</span></div>
+      <div class="hud r"><span class="rec" id="rec">● BEREIT</span></div>
+      <svg viewBox="66 86 228 256" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
           <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
           <clipPath id="stomachClip"><path id="stomachShapeClip"/></clipPath>
-          <pattern id="pVeg" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3.2" fill="#a8ffc6" opacity=".55"/><rect x="10" y="10" width="4" height="4" rx="1" fill="#1f8a4a" opacity=".7"/></pattern>
-          <pattern id="pFood" width="18" height="18" patternUnits="userSpaceOnUse"><ellipse cx="6" cy="6" rx="4" ry="2.6" fill="#ffe0b0" opacity=".5"/><circle cx="14" cy="14" r="2.2" fill="#b86a14" opacity=".7"/></pattern>
-          <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd6ff"/><stop offset="1" stop-color="#2b86d9"/></linearGradient>
+          <pattern id="pVeg" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3.2" fill="#c8ffd8" opacity=".5"/><rect x="10" y="10" width="4" height="4" rx="1" fill="#16803c" opacity=".7"/></pattern>
+          <pattern id="pFood" width="18" height="18" patternUnits="userSpaceOnUse"><ellipse cx="6" cy="6" rx="4" ry="2.6" fill="#fff0d6" opacity=".5"/><circle cx="14" cy="14" r="2.2" fill="#b0600a" opacity=".7"/></pattern>
+          <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ee0ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient>
         </defs>
-        <!-- Körper -->
         <path d="M128 0 L128 34 C100 44 40 46 22 70 C10 92 30 200 44 420 L276 420 C290 200 310 92 298 70 C280 46 220 44 192 34 L192 0 Z" fill="rgba(160,210,255,.07)" stroke="rgba(160,210,255,.25)" stroke-width="1.5"/>
-        <g id="bones" fill="none" stroke="var(--bone)" stroke-linecap="round" filter="url(#soft)" opacity=".42"></g>
-        <path d="M120 360 C90 360 90 384 120 384 C150 384 150 362 180 362 C210 362 210 386 180 388 C160 390 150 404 175 410 C200 414 220 400 220 400" fill="none" stroke="rgba(160,210,255,.2)" stroke-width="10" stroke-linecap="round"/>
-        <!-- Speiseröhre + Magen -->
+        <g id="bones" fill="none" stroke="var(--bone)" stroke-linecap="round" filter="url(#soft)" opacity=".4"></g>
+        <path d="M120 360 C90 360 90 384 120 384 C150 384 150 362 180 362 C210 362 210 386 180 388 C160 390 150 404 175 410" fill="none" stroke="rgba(160,210,255,.2)" stroke-width="10" stroke-linecap="round"/>
         <g transform="translate(18,40)">
-          <path d="M150 -40 C150 20 146 70 147 128" fill="none" stroke="rgba(127,216,255,.35)" stroke-width="9" stroke-linecap="round"/>
-          <path id="stomachFill" fill="rgba(127,216,255,.06)"/>
-          <g clip-path="url(#stomachClip)">
-            <rect id="layVeg" x="90" width="140" fill="var(--veg)" opacity=".85"/>
-            <rect id="layVegP" x="90" width="140" fill="url(#pVeg)"/>
-            <rect id="layFood" x="90" width="140" fill="var(--food)" opacity=".85"/>
-            <rect id="layFoodP" x="90" width="140" fill="url(#pFood)"/>
-            <path id="layWater" fill="url(#gWater)" opacity=".85"/>
-            <g id="bubbles" fill="#e6f7ff" opacity=".7"></g>
-            <g text-anchor="middle" dominant-baseline="central" aria-hidden="true"><text id="icVeg" x="138" y="-50">🥦</text><text id="icFood" x="180" y="-50">🍝</text><text id="icWater" x="180" y="-50">💧</text></g>
+          <path d="M150 -40 C150 20 146 70 147 128" fill="none" stroke="rgba(100,210,255,.35)" stroke-width="10" stroke-linecap="round"/>
+          <g id="belly">
+            <path id="stomachFill" fill="rgba(100,210,255,.07)"/>
+            <g clip-path="url(#stomachClip)">
+              <rect id="layVeg" x="90" width="140" fill="var(--green)" opacity=".88"/>
+              <rect id="layVegP" x="90" width="140" fill="url(#pVeg)"/>
+              <rect id="layFood" x="90" width="140" fill="var(--orange)" opacity=".88"/>
+              <rect id="layFoodP" x="90" width="140" fill="url(#pFood)"/>
+              <path id="layWater" fill="url(#gWater)" opacity=".88"/>
+              <g id="bubbles" fill="#e6f7ff" opacity=".7"></g>
+              <g text-anchor="middle" dominant-baseline="central"><text id="icVeg" x="138" y="-50">🥦</text><text id="icFood" x="196" y="-50">🍝</text><text id="icWater" x="196" y="-50">💧</text></g>
+            </g>
+            <path id="stomachLine" fill="none" stroke="var(--teal)" stroke-width="2.6" filter="url(#glow)"/>
+            <g id="face" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <g id="eyesOpen" fill="#fff" stroke="none"><circle cx="166" cy="172" r="3.8"/><circle cx="188" cy="174" r="3.8"/></g>
+              <path id="eyesClosed" d="M161 173 Q166 168 171 173 M183 175 Q188 170 193 175" hidden/>
+              <path id="mouth" d="M171 189 L183 189"/>
+              <g id="cheeks" fill="#ff7aa2" stroke="none" opacity="0"><ellipse cx="157" cy="182" rx="4.5" ry="2.8"/><ellipse cx="198" cy="184" rx="4.5" ry="2.8"/></g>
+            </g>
           </g>
-          <path id="stomachLine" fill="none" stroke="var(--glow)" stroke-width="2.5" filter="url(#glow)"/>
+          <g id="drops" text-anchor="middle" dominant-baseline="central" font-size="15"></g>
         </g>
       </svg>
-    </div>
+    </section>
 
-    <div class="console">
+    <section class="panel">
       <div class="card">
-        <div class="label">Sättigung</div>
-        <div class="big"><span id="pct">0</span><span class="u">%</span></div>
+        <div class="satt-top">
+          <div>
+            <div class="label">Sättigung</div>
+            <div class="big"><span id="pct">0</span><span class="u">%</span></div>
+          </div>
+          <div class="mood" id="mood" aria-hidden="true">😋</div>
+        </div>
         <div class="meter" id="meter"></div>
       </div>
-      <div class="card rows">
-        <div class="row"><div class="dot" style="border-color:var(--water)" aria-hidden="true">💧</div><div><div class="name">Wasser</div><div class="sub" id="wSub">0 % vom Bauchinhalt</div></div><div class="val" id="wVal">0 ml</div><div class="bar"><b id="wBar" style="background:var(--water)"></b></div></div>
-        <div class="row"><div class="dot" style="border-color:var(--veg)" aria-hidden="true">🥦</div><div><div class="name">Gemüse</div><div class="sub" id="gSub">0 % vom Bauchinhalt</div></div><div class="val" id="gVal">0 Bissen</div><div class="bar"><b id="gBar" style="background:var(--veg)"></b></div></div>
-        <div class="row"><div class="dot" style="border-color:var(--food)" aria-hidden="true">🍝</div><div><div class="name">Hauptspeise</div><div class="sub" id="fSub">0 % vom Bauchinhalt</div></div><div class="val" id="fVal">0 Bissen</div><div class="bar"><b id="fBar" style="background:var(--food)"></b></div></div>
+      <div class="tiles">
+        <div class="tile" id="tW"><div class="ti" aria-hidden="true">💧</div><div class="tv" id="wVal">0 ml</div><div class="tl">Wasser</div></div>
+        <div class="tile" id="tG"><div class="ti" aria-hidden="true">🥦</div><div class="tv"><span id="gVal">0</span> <small>Bissen</small></div><div class="tl">Gemüse</div></div>
+        <div class="tile" id="tF"><div class="ti" aria-hidden="true">🍝</div><div class="tv"><span id="fVal">0</span> <small>Bissen</small></div><div class="tl">Hauptspeise</div></div>
       </div>
-      <div class="card"><div class="label">Diagnose</div><div class="diag" id="diag">Scanner bereit. Bitte still sitzen und auf «Scan starten» drücken.</div></div>
       <button class="go" id="go">Scan starten</button>
-    </div>
-  </div>
+    </section>
+  </main>
 </div>
 
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <h2 id="sheetTitle">Eltern-Steuerung</h2>
-    <p>Hier legst du fest, was der Scanner «misst». Den Rest (Wasser, Gemüse, Hauptspeise) simuliert die App. Nach dem Schliessen ist der Bildschirm leer und bereit für den Scan.</p>
-    <div class="field">
-      <label for="name">Name des Patienten</label>
-      <input type="text" id="name" maxlength="20" placeholder="z. B. Luca">
-    </div>
-    <div class="field">
-      <label for="target">Sättigung</label>
-      <div class="inline"><input type="range" id="target" min="0" max="100" step="1"><span class="num" id="targetNum">70 %</span></div>
-      <div class="presets" id="presets">
-        <button class="chip" data-v="20">20 %</button><button class="chip" data-v="45">45 %</button><button class="chip" data-v="70">70 %</button><button class="chip" data-v="90">90 %</button><button class="chip" data-v="100">100 %</button>
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2 id="sheetTitle">Eltern-Steuerung</h2><button class="done" id="ok">Fertig</button></div>
+    <p class="foot">Du legst fest, was der Scanner «misst». Wasser, Gemüse und Hauptspeise simuliert die App. Mit «Fertig» wird der Bildschirm geleert und ist bereit für den Scan.</p>
+
+    <div class="sec">Patient</div>
+    <div class="group"><label class="grow" for="name"><span>Name</span><input type="text" id="name" maxlength="20" placeholder="z. B. Luca" autocomplete="off"></label></div>
+
+    <div class="sec">Sättigung</div>
+    <div class="group"><div class="grow col">
+      <div class="inline"><input type="range" id="target" min="0" max="100" step="1" aria-label="Sättigung in Prozent"><span class="num" id="targetNum">70 %</span></div>
+      <div class="presets" id="presets"><button class="chip" data-v="20">20 %</button><button class="chip" data-v="45">45 %</button><button class="chip" data-v="70">70 %</button><button class="chip" data-v="90">90 %</button><button class="chip" data-v="100">100 %</button></div>
+    </div></div>
+
+    <div class="sec">Bauchinhalt</div>
+    <div class="group"><div class="grow col">
+      <div class="seg" id="modeSeg"><button data-m="random">Zufällig</button><button data-m="manual">Selbst festlegen</button></div>
+      <div id="manual" class="col" style="display:flex;gap:10px" hidden>
+        <div class="inline"><span style="width:6em">💧 Wasser</span><input type="range" id="water" min="0" max="80" step="5" aria-label="Anteil Wasser"><span class="num" id="waterNum">30 %</span></div>
+        <div class="inline"><span style="width:6em">🥦 Gemüse</span><input type="range" id="veg" min="0" max="80" step="5" aria-label="Anteil Gemüse"><span class="num" id="vegNum">30 %</span></div>
+        <div class="foot" id="foodHint">🍝 Hauptspeise: 40 %</div>
       </div>
+    </div></div>
+
+    <div class="sec">Effekte</div>
+    <div class="group">
+      <label class="grow" for="sound"><span>🔊 Ton</span><input type="checkbox" class="switch" id="sound"></label>
+      <label class="grow" for="flashT"><span>⚡ Blitz beim Scan</span><input type="checkbox" class="switch" id="flashT"></label>
     </div>
-    <div class="field">
-      <label>Bauchinhalt</label>
-      <div class="seg" id="modeSeg"><button class="chip" data-m="random">Zufällig simulieren</button><button class="chip" data-m="manual">Selbst festlegen</button></div>
-      <div id="manual" class="field" hidden>
-        <div class="inline"><span style="width:6.5em">Wasser</span><input type="range" id="water" min="0" max="80" step="5"><span class="num" id="waterNum">30 %</span></div>
-        <div class="inline"><span style="width:6.5em">Gemüse</span><input type="range" id="veg" min="0" max="80" step="5"><span class="num" id="vegNum">30 %</span></div>
-        <div class="hint" id="foodHint">Hauptspeise: 40 %</div>
-      </div>
-    </div>
-    <label class="checkrow"><input type="checkbox" id="sound"> Piep-Töne beim Scan</label>
-    <button class="ok" id="ok">Übernehmen und schliessen</button>
+    <p class="foot">Der Ton ist so eingestellt, dass er auf dem iPhone auch im Stummmodus spielt. Die Lautstärke regelst du mit den Lauter- und Leiser-Tasten.</p>
   </div>
 </div>
 
@@ -237,18 +303,19 @@ input[type=text]{background:#08121f;border:1px solid var(--line);color:var(--fg)
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'bauchscanner-v1';
-  const state = { target: 70, mode: 'random', water: 30, veg: 30, name: '', sound: true };
+  const state = { target: 70, mode: 'random', water: 30, veg: 30, name: '', sound: true, flash: true };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  if (typeof state.flash !== 'boolean') state.flash = true;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SVGNS = 'http://www.w3.org/2000/svg';
 
-  // --- Magenform ---
+  /* ---------- Magen und Knochen ---------- */
   const STOMACH = 'M146 128 C146 118 168 114 180 126 C200 144 218 170 218 210 C218 258 188 288 146 288 C116 288 100 274 100 258 C100 246 112 240 124 246 C138 254 152 250 158 236 C164 220 150 196 147 172 C145 156 146 140 146 128 Z';
-  ['stomachShapeClip','stomachFill','stomachLine'].forEach(id => $(id).setAttribute('d', STOMACH));
+  ['stomachShapeClip', 'stomachFill', 'stomachLine'].forEach(id => $(id).setAttribute('d', STOMACH));
   const TOP = 118, BASE = 288, H = BASE - TOP;
 
-  // --- Knochen ---
-  const bones = $('bones'); let b = '';
+  let b = '';
   for (let y = 22; y < 420; y += 17) b += `<rect x="153" y="${y}" width="14" height="11" rx="3" stroke-width="1.6"/>`;
   for (let i = 0; i < 7; i++) {
     const y = 80 + i * 19, w = 78 + Math.min(i, 3) * 10;
@@ -257,76 +324,123 @@ input[type=text]{background:#08121f;border:1px solid var(--line);color:var(--fg)
   }
   b += '<path d="M60 64 C100 56 130 62 150 70 M260 64 C220 56 190 62 170 70" stroke-width="5"/>';
   b += '<path d="M70 410 C80 370 120 350 160 352 C200 350 240 370 250 410" stroke-width="6"/>';
-  bones.innerHTML = b;
+  $('bones').innerHTML = b;
 
-  // --- Meter ---
-  const meter = $('meter'); meter.innerHTML = '<i></i>'.repeat(10);
-  const segs = [...meter.children];
+  const SEG_COLORS = ['#64d2ff', '#64d2ff', '#0a84ff', '#0a84ff', '#30d158', '#30d158', '#ffd60a', '#ffd60a', '#ff9f0a', '#ff375f'];
+  $('meter').innerHTML = '<i></i>'.repeat(10);
+  const segs = [...$('meter').children];
 
-  // --- Blasen ---
   const bubbleEls = [];
   for (let i = 0; i < 9; i++) {
-    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    const c = document.createElementNS(SVGNS, 'circle');
     c.setAttribute('r', (1.5 + Math.random() * 2.5).toFixed(1));
     $('bubbles').appendChild(c);
     bubbleEls.push({ el: c, x: 105 + Math.random() * 110, t: Math.random(), s: .15 + Math.random() * .25 });
   }
 
-  // --- Anzeige-Zustand ---
-  let shown = { fill: 0, w: 0, g: 0, f: 0 }; // fill 0..100, Anteile 0..100
+  /* ---------- Zustand der Anzeige ---------- */
+  let shown = { fill: 0, w: 0, g: 0, f: 0 };
   let comp = { w: 30, g: 30, f: 40 };
+  const drops = [];
+
+  function setRect(id, y, h) { const e = $(id); e.setAttribute('y', y.toFixed(1)); e.setAttribute('height', Math.max(0, h).toFixed(1)); }
+  function icon(id, y, h) { const e = $(id); if (h < 14) { e.setAttribute('y', -50); return; } e.setAttribute('y', (y + h / 2).toFixed(1)); e.setAttribute('font-size', Math.min(26, h * .8).toFixed(1)); }
 
   function layout(time) {
     const filled = H * shown.fill / 100;
     const hg = filled * shown.g / 100, hf = filled * shown.f / 100, hw = filled * shown.w / 100;
     const yG = BASE - hg, yF = yG - hf, yW = yF - hw;
-    set('layVeg', yG, hg); set('layVegP', yG, hg); set('layFood', yF, hf); set('layFoodP', yF, hf);
+    setRect('layVeg', yG, hg); setRect('layVegP', yG, hg); setRect('layFood', yF, hf); setRect('layFoodP', yF, hf);
     icon('icVeg', yG, hg); icon('icFood', yF, hf); icon('icWater', yW, hw);
     if (hg >= 14) $('icVeg').setAttribute('y', (BASE - Math.min(hg / 2, 18)).toFixed(1));
-    // Wasser mit Welle
-    const amp = hw > 2 ? 2.4 : 0; let d = `M90 ${BASE}`;
-    for (let x = 90; x <= 230; x += 10) d += ` L${x} ${(yW + Math.sin(x / 14 + time / 500) * amp).toFixed(1)}`;
+    const amp = hw > 2 ? 2.6 : 0; let d = `M90 ${BASE}`;
+    for (let x = 90; x <= 230; x += 10) d += ` L${x} ${(yW + Math.sin(x / 14 + time / 450) * amp).toFixed(1)}`;
     d += ` L230 ${yF} L90 ${yF} Z`;
     $('layWater').setAttribute('d', hw > 0.3 ? d : '');
-    // Blasen im Wasser
     bubbleEls.forEach(bb => {
       if (hw < 6) { bb.el.setAttribute('cy', -20); return; }
       bb.t = (bb.t + bb.s / 60) % 1;
       bb.el.setAttribute('cx', (bb.x + Math.sin(time / 400 + bb.x) * 2).toFixed(1));
       bb.el.setAttribute('cy', (yF - bb.t * hw).toFixed(1));
     });
-    $('lvl').textContent = `FÜLLSTAND ${Math.round(shown.fill)} %`;
+    // fallendes Essen durch die Speiseröhre
+    const surface = BASE - filled;
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const dr = drops[i], p = Math.min(1, (time - dr.t0) / dr.dur), e = p * p;
+      const y = 40 + (Math.max(surface, TOP + 20) + 4 - 40) * e;
+      const x = 150 + (dr.x - 150) * Math.max(0, (p - .55) / .45);
+      dr.el.setAttribute('x', x.toFixed(1)); dr.el.setAttribute('y', y.toFixed(1));
+      if (p >= 1) { dr.el.remove(); drops.splice(i, 1); blub(); }
+    }
   }
-  function set(id, y, h) { const e = $(id); e.setAttribute('y', y.toFixed(1)); e.setAttribute('height', Math.max(0, h).toFixed(1)); }
-  function icon(id, y, h) { const e = $(id); if (h < 14) { e.setAttribute('y', -50); return; } e.setAttribute('y', (y + h / 2).toFixed(1)); e.setAttribute('font-size', Math.min(26, h * .8).toFixed(1)); }
   function loop(t) { layout(t); requestAnimationFrame(loop); }
   requestAnimationFrame(loop);
 
+  function spawnDrop() {
+    const r = Math.random() * 100;
+    const ch = r < comp.w ? '💧' : r < comp.w + comp.g ? '🥦' : '🍝';
+    const el = document.createElementNS(SVGNS, 'text');
+    el.textContent = ch; el.setAttribute('x', 150); el.setAttribute('y', 40);
+    $('drops').appendChild(el);
+    drops.push({ el, t0: performance.now(), dur: 650 + Math.random() * 250, x: 150 + Math.random() * 50 });
+  }
+
+  /* ---------- Gesicht ---------- */
+  const MOUTHS = {
+    hungry: 'M177 184 a5 5.5 0 1 0 0.01 0',
+    flat: 'M171 189 L183 189',
+    smile: 'M169 186 Q177 194 185 186',
+    grin: 'M167 184 Q177 199 187 184 Z',
+    full: 'M168 189 Q171 185 174 189 Q177 193 180 189 Q183 185 186 189'
+  };
+  let lastMood = '';
+  function face(fill) {
+    const m = fill < 20 ? 'hungry' : fill < 45 ? 'flat' : fill < 80 ? 'smile' : fill < 95 ? 'grin' : 'full';
+    if (m === lastMood) return;
+    lastMood = m;
+    $('mouth').setAttribute('d', MOUTHS[m]);
+    $('mouth').setAttribute('fill', m === 'grin' ? '#fff' : 'none');
+    const closed = m === 'grin' || m === 'full';
+    $('eyesOpen').toggleAttribute('hidden', closed); $('eyesClosed').toggleAttribute('hidden', !closed);
+    $('cheeks').setAttribute('opacity', fill >= 80 ? '.8' : '0');
+    const moods = { hungry: '😋', flat: '🙂', smile: '😊', grin: '😄', full: '🥳' };
+    const mo = $('mood'); mo.textContent = moods[m]; mo.classList.remove('bump'); void mo.offsetWidth; mo.classList.add('bump');
+  }
+  // Blinzeln
+  setInterval(() => {
+    if (reduce || $('eyesOpen').hasAttribute('hidden')) return;
+    $('eyesOpen').setAttribute('transform', 'translate(0 173) scale(1 .1) translate(0 -173)');
+    setTimeout(() => $('eyesOpen').removeAttribute('transform'), 140);
+  }, 3600);
+
+  /* ---------- Zahlen ---------- */
   function numbers(p) {
     const fill = state.target * p;
     $('pct').textContent = Math.round(fill);
     const on = Math.round(fill / 10);
-    segs.forEach((s, i) => { s.classList.toggle('on', i < on); s.classList.toggle('hot', i < on && fill >= 95); });
-    const ml = Math.round(fill / 100 * comp.w / 100 * 1200 / 10) * 10;
-    const gb = Math.round(fill / 100 * comp.g / 100 * 30);
-    const fb = Math.round(fill / 100 * comp.f / 100 * 30);
-    $('wVal').textContent = ml + ' ml'; $('gVal').textContent = gb + ' Bissen'; $('fVal').textContent = fb + ' Bissen';
-    const sh = p > 0 ? 1 : 0;
-    $('wSub').textContent = Math.round(comp.w * sh) + ' % vom Bauchinhalt';
-    $('gSub').textContent = Math.round(comp.g * sh) + ' % vom Bauchinhalt';
-    $('fSub').textContent = Math.round(comp.f * sh) + ' % vom Bauchinhalt';
-    $('wBar').style.width = (fill * comp.w / 100) + '%';
-    $('gBar').style.width = (fill * comp.g / 100) + '%';
-    $('fBar').style.width = (fill * comp.f / 100) + '%';
+    segs.forEach((s, i) => { const o = i < on; s.classList.toggle('on', o); s.style.background = o ? SEG_COLORS[i] : ''; });
+    $('wVal').textContent = Math.round(fill / 100 * comp.w / 100 * 1200 / 10) * 10 + ' ml';
+    $('gVal').textContent = Math.round(fill / 100 * comp.g / 100 * 30);
+    $('fVal').textContent = Math.round(fill / 100 * comp.f / 100 * 30);
+    face(fill);
+  }
+
+  function say(t, instant) {
+    clearInterval(say.timer); const el = $('diag');
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    if (instant || reduce) { el.textContent = t; return; }
+    let i = 0; el.textContent = '';
+    say.timer = setInterval(() => { el.textContent = t.slice(0, ++i); if (i >= t.length) clearInterval(say.timer); }, 26);
   }
 
   function resetDisplay() {
     shown = { fill: 0, w: 0, g: 0, f: 0 };
-    numbers(0);
-    $('wSub').textContent = $('gSub').textContent = $('fSub').textContent = '– % vom Bauchinhalt';
+    lastMood = ''; numbers(0);
     $('rec').textContent = '● BEREIT';
-    typeText('Scanner bereit. Bitte still sitzen und auf «Scan starten» drücken.', true);
+    const who = state.name ? `, ${state.name}` : '';
+    say(`Hallo${who}! Ich bin dein Bauch-Scanner. Drück auf den blauen Knopf.`, true);
     $('go').textContent = 'Scan starten';
+    $('belly').classList.remove('wobble');
   }
 
   function makeComposition() {
@@ -341,79 +455,143 @@ input[type=text]{background:#08121f;border:1px solid var(--line);color:var(--fg)
   }
 
   function diagnosis(s, c) {
-    const who = state.name ? state.name : 'Patient';
+    const who = state.name || 'Champion';
     let t;
-    if (s < 15) t = `Hier ist noch fast alles leer! Der Bauch von ${who} knurrt schon.`;
-    else if (s < 40) t = `Da ist noch viel Platz. Der Motor braucht mehr Futter.`;
-    else if (s < 65) t = `Halb voll. Ein paar Bissen gehen bestimmt noch.`;
+    if (s < 15) t = `Huch, fast leer! Der Bauch von ${who} knurrt schon.`;
+    else if (s < 40) t = 'Da ist noch viel Platz. Der Motor braucht mehr Futter!';
+    else if (s < 65) t = 'Halb voll. Ein paar Bissen gehen bestimmt noch.';
     else if (s < 85) t = `Gut gefüllt, ${who}! Fast geschafft.`;
-    else if (s < 95) t = `Beinahe satt. Super gegessen!`;
-    else t = `SATT-ALARM! Der Bauch ist voll. Nichts passt mehr rein.`;
-    if (s >= 15 && s < 95 && c.g < 22) t += ' Gemüse-Detektor meldet: zu wenig Grün!';
-    else if (s >= 15 && s < 95 && c.w < 20) t += ' Wassertank ist noch ziemlich trocken.';
+    else if (s < 95) t = 'Beinahe satt. Super gegessen!';
+    else t = 'SATT-ALARM! Der Bauch ist voll. Nichts passt mehr rein!';
+    if (s >= 15 && s < 95 && c.g < 22) t += ' 🥦 Der Gemüse-Detektor meldet: zu wenig Grün!';
+    else if (s >= 15 && s < 95 && c.w < 20) t += ' 💧 Der Wassertank ist noch ziemlich trocken.';
     return t;
   }
 
-  let typeTimer;
-  function typeText(t, instant) {
-    clearInterval(typeTimer); const el = $('diag');
-    if (instant || reduce) { el.textContent = t; return; }
-    let i = 0; el.textContent = '';
-    typeTimer = setInterval(() => { el.textContent = t.slice(0, ++i); if (i >= t.length) clearInterval(typeTimer); }, 28);
+  /* ---------- Ton (iOS: spielt auch im Stummmodus) ---------- */
+  let ac, keepAlive;
+  function silentWavUrl() {
+    const sr = 8000, n = sr / 2, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr, true);
+    v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
   }
-
-  // --- Ton ---
-  let ac;
-  function beep(f, d = .07, v = .05) {
+  function unlockAudio() {
     if (!state.sound) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'square'; o.frequency.value = f; g.gain.value = v;
-      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+      if (ac.state !== 'running') ac.resume();
+    } catch (e) {}
+    try {
+      if (!keepAlive) { keepAlive = new Audio(silentWavUrl()); keepAlive.loop = true; keepAlive.setAttribute('playsinline', ''); }
+      const p = keepAlive.play(); if (p && p.catch) p.catch(() => {});
     } catch (e) {}
   }
+  function tone(f, d = .08, v = .06, type = 'triangle', to) {
+    if (!state.sound || !ac) return;
+    try {
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .02);
+    } catch (e) {}
+  }
+  let lastBlub = 0;
+  function blub() { const n = performance.now(); if (n - lastBlub < 90) return; lastBlub = n; tone(260 + Math.random() * 120, .12, .07, 'sine', 720); }
+  const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .18, .07), i * 110));
+  const boing = () => { tone(180, .35, .09, 'sine', 620); setTimeout(() => tone(620, .35, .08, 'sine', 160), 300); };
 
-  let busy = false;
+  /* ---------- Blitz ---------- */
+  function flashOnce() {
+    if (!state.flash || reduce) return;
+    const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    const s = $('screen'); s.classList.add('boost'); setTimeout(() => s.classList.remove('boost'), 220);
+    tone(1400, .18, .05, 'sine', 300);
+  }
+
+  function burst(n, set) {
+    if (reduce) return;
+    const scr = $('screen');
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span'); s.className = 'burst'; s.textContent = set[i % set.length];
+      const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 110;
+      s.style.setProperty('--dx', Math.cos(a) * r + 'px'); s.style.setProperty('--dy', Math.sin(a) * r + 'px');
+      s.style.setProperty('--rot', (Math.random() * 120 - 60) + 'deg'); s.style.animationDelay = (Math.random() * .15) + 's';
+      scr.appendChild(s); setTimeout(() => s.remove(), 1400);
+    }
+  }
+
+  /* ---------- Scan ---------- */
+  let busy = false, wake;
   function scan() {
     if (busy) return; busy = true;
-    const app = $('app'); app.classList.remove('alarm');
+    unlockAudio();
+    try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => wake = w).catch(() => {}); } catch (e) {}
     $('go').disabled = true; $('go').textContent = 'Scanne …';
-    $('rec').textContent = '● SCAN LÄUFT';
+    $('rec').textContent = '● SCAN';
+    $('belly').classList.remove('wobble');
     comp = makeComposition();
     shown = { fill: 0, w: comp.w, g: comp.g, f: comp.f };
-    numbers(0);
-    typeText('Röntgenstrahl aktiv … Bauchinhalt wird analysiert …');
+    lastMood = ''; numbers(0);
+    say('Röntgenstrahl an! Bitte ganz still sitzen …');
     const screen = $('screen'); screen.classList.remove('scanning'); void screen.offsetWidth; screen.classList.add('scanning');
-    let ticks = 0; const tick = setInterval(() => beep(ticks++ % 2 ? 660 : 880), 250);
-    const scanDur = reduce ? 200 : 3000, fillDur = reduce ? 300 : 2200;
+    let ticks = 0; const tick = setInterval(() => tone(ticks++ % 2 ? 660 : 880, .07, .05), 250);
+    [250, 1150, 2050].forEach(t => setTimeout(flashOnce, t));
+    const scanDur = reduce ? 200 : 3000, fillDur = reduce ? 300 : 2600;
     setTimeout(() => {
       clearInterval(tick); screen.classList.remove('scanning');
-      const start = performance.now();
+      say('Ich sehe was! Der Bauch füllt sich …');
+      const start = performance.now(); let lastDrop = 0;
       const step = now => {
         const p = Math.min(1, (now - start) / fillDur), e = 1 - Math.pow(1 - p, 3);
         shown.fill = state.target * e; numbers(e);
-        if (p < 1) { if (Math.random() < .25) beep(400 + 600 * e, .03, .03); requestAnimationFrame(step); }
-        else finish();
+        if (!reduce && state.target > 0 && p < .85 && now - lastDrop > 150) { spawnDrop(); lastDrop = now; }
+        if (p < 1) requestAnimationFrame(step); else finish();
       };
       requestAnimationFrame(step);
     }, scanDur);
   }
   function finish() {
     $('rec').textContent = '● FERTIG';
-    if (state.target >= 95) { $('app').classList.add('alarm'); [0, 300, 600].forEach(t => setTimeout(() => beep(1200, .18, .07), t)); }
-    else { beep(520, .1); setTimeout(() => beep(780, .15), 120); }
-    typeText(diagnosis(state.target, comp));
+    ['tW', 'tG', 'tF'].forEach((id, i) => setTimeout(() => { const t = $(id); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }, i * 120));
+    if (state.target >= 95) {
+      $('belly').classList.add('wobble'); boing(); setTimeout(fanfare, 650);
+      burst(16, ['🎉', '⭐', '🥳', '✨']);
+    } else {
+      fanfare(); burst(7, ['⭐', '✨']);
+    }
+    say(diagnosis(state.target, comp));
     $('go').disabled = false; $('go').textContent = 'Nochmal scannen';
+    try { wake && wake.release(); } catch (e) {}
     busy = false;
   }
   $('go').addEventListener('click', scan);
 
-  // --- Uhr ---
-  const clock = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }); };
+  const clock = () => { $('clock').textContent = new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }); };
   clock(); setInterval(clock, 20000);
 
-  // --- Eltern-Panel ---
+  /* ---------- Schalter Ton/Blitz ---------- */
+  function syncToggles() {
+    $('btnSound').setAttribute('aria-pressed', state.sound); $('btnSound').textContent = state.sound ? '🔊' : '🔈';
+    $('btnFlash').setAttribute('aria-pressed', state.flash);
+    $('sound').checked = state.sound; $('flashT').checked = state.flash;
+  }
+  function setSound(on) {
+    state.sound = on; save(); syncToggles();
+    if (on) { unlockAudio(); setTimeout(() => tone(880, .12, .07), 60); } else if (keepAlive) keepAlive.pause();
+  }
+  function setFlash(on) { state.flash = on; save(); syncToggles(); if (on) flashOnce(); }
+  $('btnSound').addEventListener('click', () => setSound(!state.sound));
+  $('btnFlash').addEventListener('click', () => setFlash(!state.flash));
+  $('sound').addEventListener('change', e => setSound(e.target.checked));
+  $('flashT').addEventListener('change', e => setFlash(e.target.checked));
+
+  /* ---------- Eltern-Steuerung ---------- */
   function syncPanel() {
     $('name').value = state.name; $('target').value = state.target; $('targetNum').textContent = state.target + ' %';
     [...$('presets').children].forEach(c => c.setAttribute('aria-pressed', +c.dataset.v === +state.target));
@@ -422,12 +600,12 @@ input[type=text]{background:#08121f;border:1px solid var(--line);color:var(--fg)
     $('water').value = state.water; $('veg').value = state.veg;
     $('waterNum').textContent = state.water + ' %'; $('vegNum').textContent = state.veg + ' %';
     const w = +state.water, g = +state.veg;
-    $('foodHint').textContent = w + g > 100 ? 'Wasser und Gemüse über 100 %, wird anteilig umgerechnet. Hauptspeise: 0 %' : `Hauptspeise: ${100 - w - g} %`;
-    $('sound').checked = state.sound;
-    $('patient').textContent = 'PATIENT: ' + (state.name || 'CHAMPION').toUpperCase();
+    $('foodHint').textContent = w + g > 100 ? '🍝 Wasser und Gemüse zusammen über 100 %, wird anteilig umgerechnet.' : `🍝 Hauptspeise: ${100 - w - g} %`;
+    $('patient').textContent = 'Patient: ' + (state.name || 'Champion');
+    syncToggles();
   }
-  const openSheet = () => { syncPanel(); $('sheet').hidden = false; $('target').focus(); };
-  const closeSheet = () => { $('sheet').hidden = true; save(); syncPanel(); $('app').classList.remove('alarm'); resetDisplay(); $('gear').focus(); };
+  const openSheet = () => { syncPanel(); $('sheet').hidden = false; };
+  const closeSheet = () => { $('sheet').hidden = true; save(); syncPanel(); resetDisplay(); $('gear').focus(); };
   $('gear').addEventListener('click', openSheet);
   $('ok').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
@@ -438,8 +616,8 @@ input[type=text]{background:#08121f;border:1px solid var(--line);color:var(--fg)
   $('modeSeg').addEventListener('click', e => { if (e.target.dataset.m) { state.mode = e.target.dataset.m; syncPanel(); } });
   $('water').addEventListener('input', e => { state.water = +e.target.value; syncPanel(); });
   $('veg').addEventListener('input', e => { state.veg = +e.target.value; syncPanel(); });
-  $('sound').addEventListener('change', e => { state.sound = e.target.checked; });
 
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   syncPanel(); resetDisplay();
 })();
 </script>
