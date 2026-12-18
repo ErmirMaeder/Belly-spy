@@ -52,9 +52,9 @@ button{font-family:inherit;color:inherit}
 /* Kopfzeile im iOS-Large-Title-Stil */
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .eyebrow{font-size:.8rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
-h1{margin:0;white-space:nowrap;font-size:clamp(1.55rem,6.5vw,2.3rem);font-weight:900;line-height:1.05;letter-spacing:-.01em;text-wrap:balance}
+h1{margin:0;white-space:nowrap;font-size:clamp(1.55rem,6.5vw,2.3rem);font-weight:900;line-height:1.05;letter-spacing:-.01em}
 .actions{display:flex;gap:8px}
-.iconbtn{position:relative;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:20px;cursor:pointer;transition:transform .35s var(--spring),background .2s}
+.iconbtn{position:relative;width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:20px;cursor:pointer;transition:transform .35s var(--spring),background .2s}
 .iconbtn:active{transform:scale(.88)}
 .iconbtn[aria-pressed=false]{opacity:.45}
 .iconbtn[aria-pressed=false]::after{content:"";position:absolute;width:26px;height:3px;border-radius:2px;background:var(--pink);transform:rotate(-45deg)}
@@ -168,6 +168,9 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
 /* Handy: alles auf einem Bildschirm */
 @media (max-width:760px){
   .layout{grid-template-columns:1fr;gap:10px}
+  h1{font-size:1.4rem}
+  .actions{gap:6px}
+  .iconbtn{width:38px;height:38px;font-size:18px}
   .panel{gap:10px}
   .screen{height:clamp(240px,46vh,520px);height:clamp(240px,46dvh,520px);border-radius:26px}
   .card{padding:12px 14px;border-radius:20px}
@@ -196,6 +199,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     </div>
     <div class="actions">
       <button class="iconbtn" id="btnSound" aria-pressed="true" aria-label="Ton ein oder aus">🔊</button>
+      <button class="iconbtn" id="btnVoice" aria-pressed="false" aria-label="Stimme ein oder aus">🗣️</button>
       <button class="iconbtn" id="btnFlash" aria-pressed="true" aria-label="Blitz ein oder aus">⚡</button>
       <button class="iconbtn" id="gear" aria-label="Eltern-Steuerung öffnen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -209,7 +213,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
       <div class="scanline"></div>
       <div class="hud l">RÖNTGEN · <span id="clock">--:--</span></div>
       <div class="hud r"><span class="rec" id="rec">● BEREIT</span></div>
-      <svg viewBox="66 86 228 256" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <svg viewBox="32 86 228 256" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
           <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
@@ -319,9 +323,10 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     <div class="sec">Effekte</div>
     <div class="group">
       <label class="grow" for="sound"><span>🔊 Ton</span><input type="checkbox" class="switch" id="sound"></label>
+      <label class="grow" for="voiceT"><span>🗣️ Stimme</span><input type="checkbox" class="switch" id="voiceT"></label>
       <label class="grow" for="flashT"><span>⚡ Kamera-Blitz beim Scan</span><input type="checkbox" class="switch" id="flashT"></label>
     </div>
-    <p class="foot">Der Ton ist so eingestellt, dass er auf dem iPhone auch im Stummmodus spielt. Die Lautstärke regelst du mit den Lauter- und Leiser-Tasten.</p>
+    <p class="foot">Der Ton ist so eingestellt, dass er auf dem iPhone auch im Stummmodus spielt. Die Lautstärke regelst du mit den Lauter- und Leiser-Tasten. Die Stimme nutzt die deutsche Sprachausgabe des iPhones und lässt sich getrennt vom Ton ein- und ausschalten, auch mit 🗣️ oben rechts.</p>
     <p class="foot">Für den Kamera-Blitz fragt das iPhone, ob die App die Kamera verwenden darf. Sie braucht die Kamera nur, um das Blitzlicht kurz einzuschalten, und macht keine Bilder.</p>
     <p class="foot" id="torchHint" style="color:var(--orange)" hidden>Dieses Gerät oder dieser Browser lässt die App den Kamera-Blitz nicht steuern, oder der Kamera-Zugriff wurde abgelehnt. Der Scan läuft trotzdem, nur ohne Blitz.</p>
   </div>
@@ -331,10 +336,11 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'bauchscanner-v1';
-  const state = { target: 70, mode: 'random', water: 30, veg: 30, name: '', sound: true, flash: true };
+  const state = { target: 70, mode: 'random', water: 30, veg: 30, name: '', sound: true, flash: false, voice: false, v: 3 };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-  if (typeof state.flash !== 'boolean') state.flash = true;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  // Umstellung auf Version 3: Blitz und Stimme standardmässig aus
+  if (state.v !== 3) { if (state.v !== 2) state.flash = false; state.voice = false; state.v = 3; save(); }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -469,7 +475,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
   }
   function headLoop(t) {
     // Mund: beim Sprechen auf und zu
-    const open = talking && !reduce && Math.floor(t / 110) % 2 === 0;
+    const open = (talking || speaking) && !reduce && Math.floor(t / 110) % 2 === 0;
     const mo = $('hMouth');
     mo.setAttribute('d', open ? TALK : HM[headMood]);
     mo.setAttribute('fill', open || headMood === 'hungry' ? '#1b0b18' : headMood === 'grin' ? '#ff6b8a' : 'none');
@@ -500,7 +506,23 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
   }
   let cheerUntil = 0, waveUntil = 0;
   function wiggleHead() { const h = $('headTilt'); h.classList.remove('wiggle'); void h.getBBox(); requestAnimationFrame(() => h.classList.add('wiggle')); }
-  const TICKLE = ['Hihi, das kitzelt!', 'Hey, das ist meine Nase!', 'Kicher! Nochmal!', 'Hallo du! Ich hab Hunger auf Gemüse.'];
+  const TICKLE = [
+    'Hihi, das kitzelt!',
+    'Hey, das ist meine Nase!',
+    'Huch! Nicht so fest, ich bin sooo kitzelig!',
+    'Kicher, kicher! Nochmal!',
+    'Pssst, ich verrate dir ein Geheimnis: Brokkoli macht Muskeln!',
+    'Wer stupst mich da an? Ach, du bist es!',
+    'Achtung, Achtung! Kitzel-Angriff! Hilfe!',
+    'Boing! Mein Kopf ist ein Trampolin!',
+    'Hallo du! Hast du heute schon Wasser getrunken?',
+    'Hör auf, sonst muss ich so laut lachen, dass alle aufwachen!'
+  ];
+  const TICKLE_FULL = [
+    'Nicht drücken! Sonst platzt der Bauch wie ein Ballon!',
+    'Vorsicht! Wenn du mich drückst, kommt noch ein Rülpser raus!'
+  ];
+  let lastTickle = -1;
   $('head').addEventListener('click', () => {
     unlockAudio();
     wiggleHead();
@@ -510,8 +532,14 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     tickled = true;
     const prev = $('diag').textContent, prevMood = headMood;
     headMoodSet('grin');
-    say(TICKLE[Math.floor(Math.random() * TICKLE.length)]);
-    setTimeout(() => { tickled = false; if (busy) return; headMoodSet(prevMood); say(prev, true); }, 2200);
+    let line;
+    if (prevMood === 'full') line = pick(TICKLE_FULL);
+    else { let i; do { i = Math.floor(Math.random() * TICKLE.length); } while (i === lastTickle); lastTickle = i; line = TICKLE[i]; }
+    say(line, false, true);
+    setTimeout(() => {
+      const wait = () => { if (speaking) return setTimeout(wait, 300); tickled = false; if (busy) return; headMoodSet(prevMood); say(prev, true); };
+      wait();
+    }, 2400);
   });
 
   /* ---------- Zahlen ---------- */
@@ -526,7 +554,39 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     face(fill);
   }
 
-  function say(t, instant) {
+  /* ---------- Stimme (Sprachausgabe) ---------- */
+  let voice = null, speaking = false;
+  const hasSpeech = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  function pickVoice() {
+    if (!hasSpeech) return;
+    // Beste deutsche Stimme: Premium/Erweitert vor Standard, helle Stimmen vor tiefen
+    const score = v => (/premium/i.test(v.name) ? 40 : 0) + (/enhanced|erweitert|verbessert|natural/i.test(v.name) ? 30 : 0)
+      + (/anna|helena|petra|marlene|sandy|shelley|flo|katja|hedda|vicki|seraina/i.test(v.name) ? 20 : 0)
+      + (/^de[-_](DE|CH)/i.test(v.lang) ? 5 : 0) + (v.localService ? 2 : 0);
+    voice = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)).sort((a, b) => score(b) - score(a))[0] || null;
+  }
+  if (hasSpeech) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  function stopSpeech() { if (hasSpeech) { try { speechSynthesis.cancel(); } catch (e) {} } speaking = false; }
+  function speak(text, interrupt) {
+    if (!hasSpeech || !state.voice) return;
+    try {
+      if (!voice) pickVoice();
+      const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s*…/g, '.').trim();
+      if (!clean) return;
+      if (interrupt) speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = voice ? voice.lang : 'de-DE';
+      if (voice) u.voice = voice;
+      u.rate = 1.08; u.pitch = 1.8; u.volume = 1;
+      u.onstart = () => { speaking = true; };
+      u.onend = u.onerror = () => { speaking = speechSynthesis.speaking; };
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  function say(t, instant, aloud, queue) {
+    if (aloud) speak(t, !queue);
     clearInterval(say.timer); const el = $('diag');
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
     talking = false;
@@ -559,14 +619,39 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
   function diagnosis(s, c) {
     const who = state.name || 'Champion';
     let t;
-    if (s < 15) t = `Huch, fast leer! Der Bauch von ${who} knurrt schon.`;
-    else if (s < 40) t = 'Da ist noch viel Platz. Der Motor braucht mehr Futter!';
-    else if (s < 65) t = 'Halb voll. Ein paar Bissen gehen bestimmt noch.';
-    else if (s < 85) t = `Gut gefüllt, ${who}! Fast geschafft.`;
-    else if (s < 95) t = 'Beinahe satt. Super gegessen!';
-    else t = 'SATT-ALARM! Der Bauch ist voll. Nichts passt mehr rein!';
-    if (s >= 15 && s < 95 && c.g < 22) t += ' 🥦 Der Gemüse-Detektor meldet: zu wenig Grün!';
-    else if (s >= 15 && s < 95 && c.w < 20) t += ' 💧 Der Wassertank ist noch ziemlich trocken.';
+    if (s < 15) t = pick([
+      `Huch, hier ist ja gähnende Leere! Ich höre nur ein Echo: Hallo, hallo, hallo!`,
+      `Der Bauch von ${who} knurrt wie ein kleiner Löwe. Grrr! Schnell was essen!`,
+      'Leer wie ein Ballon ohne Luft! Da muss dringend Futter rein.'
+    ]);
+    else if (s < 40) t = pick([
+      'Da ist noch ganz viel Platz. Hier könnte ein Elefant Ballett tanzen!',
+      'Der Bauch-Motor stottert noch. Brumm, brumm, mehr Futter bitte!',
+      `Noch viel Platz, ${who}! Der Bauch ruft: Mehr, mehr, mehr!`
+    ]);
+    else if (s < 65) t = pick([
+      'Halb voll! Der Bauch sagt: Ein paar Bissen gehen bestimmt noch.',
+      `Schon die Hälfte geschafft. Weiter so, Superheld ${who}!`,
+      'Halbzeit im Bauch! Das Spiel geht weiter.'
+    ]);
+    else if (s < 85) t = pick([
+      `Gut gefüllt, ${who}! Fast geschafft.`,
+      'Mmmh, der Bauch summt schon ganz zufrieden.',
+      'Der Bauch ist gut gefüllt und macht schon ein Freudentänzchen!'
+    ]);
+    else if (s < 95) t = pick([
+      'Beinahe satt. Super gegessen!',
+      `Wow, ${who}, der Bauch ist fast voll! Bravo!`,
+      'Fast voll! Der Bauch streichelt sich schon zufrieden.'
+    ]);
+    else t = pick([
+      `Achtung, Achtung! Bauch komplett voll! Da passt nicht mal mehr ein Gummibärchen rein. Dessert? Vergiss es, ${who}!`,
+      'Oh oh! Du hast den Bauch bis unters Dach vollgestopft. Für Dessert ist leider kein Platz mehr. Pech gehabt, hihi!',
+      'Bauch-Ampel steht auf Rot! Wer so viel futtert, hat keinen Platz mehr für Glacé. Tja!',
+      `Rülps-Alarm! Der Bauch von ${who} ist so voll, dass sogar das Dessert draussen bleiben muss!`
+    ]);
+    if (s >= 15 && s < 95 && c.g < 22) t += ' 🥦 Der Gemüse-Detektor piepst: Zu wenig Grünzeug! Ein Brokkoli-Bäumchen wäre super.';
+    else if (s >= 15 && s < 95 && c.w < 20) t += ' 💧 Der Wassertank ist ziemlich trocken. Ein Schluck Wasser, bitte!';
     return t;
   }
 
@@ -666,7 +751,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     comp = makeComposition();
     shown = { fill: 0, w: comp.w, g: comp.g, f: comp.f };
     lastMood = ''; numbers(0);
-    say('Röntgenstrahl an! Bitte ganz still sitzen …');
+    say('Röntgenstrahl an! Bitte ganz still sitzen …', false, true);
     lookMode = 'scan';
     const screen = $('screen'); screen.classList.remove('scanning'); void screen.offsetWidth; screen.classList.add('scanning');
     let ticks = 0; const tick = setInterval(() => tone(ticks++ % 2 ? 660 : 880, .07, .05), 250);
@@ -674,7 +759,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     const scanDur = reduce ? 200 : 3000, fillDur = reduce ? 300 : 2600;
     setTimeout(() => {
       clearInterval(tick); screen.classList.remove('scanning');
-      say('Ich sehe was! Der Bauch füllt sich …');
+      say('Ich sehe was! Der Bauch füllt sich …', false, true, true);
       lookMode = 'stomach';
       const start = performance.now(); let lastDrop = 0;
       const step = now => {
@@ -697,7 +782,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
     } else {
       fanfare(); burst(7, ['⭐', '✨']);
     }
-    say(diagnosis(state.target, comp));
+    setTimeout(() => say(diagnosis(state.target, comp), false, true, true), state.target >= 95 ? 900 : 500);
     $('go').disabled = false; $('go').textContent = 'Nochmal scannen';
     try { wake && wake.release(); } catch (e) {}
     busy = false;
@@ -711,12 +796,16 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
   function syncToggles() {
     $('btnSound').setAttribute('aria-pressed', state.sound); $('btnSound').textContent = state.sound ? '🔊' : '🔈';
     $('btnFlash').setAttribute('aria-pressed', state.flash);
-    $('sound').checked = state.sound; $('flashT').checked = state.flash;
+    $('sound').checked = state.sound; $('flashT').checked = state.flash; $('voiceT').checked = state.voice;
+    $('btnVoice').setAttribute('aria-pressed', state.voice);
   }
   function setSound(on) {
     state.sound = on; save(); syncToggles();
     if (on) { unlockAudio(); setTimeout(() => tone(880, .12, .07), 60); } else if (keepAlive) keepAlive.pause();
   }
+  function setVoice(on) { state.voice = on; save(); syncToggles(); if (on) speak('Hallo! Ich kann sprechen!', true); else stopSpeech(); }
+  $('voiceT').addEventListener('change', e => setVoice(e.target.checked));
+  $('btnVoice').addEventListener('click', () => setVoice(!state.voice));
   function setFlash(on) { state.flash = on; save(); syncToggles(); if (on) flashSequence([0], 700); else { torchStop(); $('torchHint').hidden = true; } }
   $('btnSound').addEventListener('click', () => setSound(!state.sound));
   $('btnFlash').addEventListener('click', () => setFlash(!state.flash));
